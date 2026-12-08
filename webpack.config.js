@@ -36,6 +36,7 @@ module.exports = {
     foia_dataset_download: './js/foia_dataset_download.jsx',
     wizard: './js/wizard.jsx',
     agency_search: './js/agency_search.jsx',
+    search_results: './js/search_results.jsx',
   },
   output: {
     path: path.resolve(__dirname, 'www.foia.gov/assets/js'),

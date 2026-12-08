@@ -55,6 +55,7 @@ module.exports = {
     chief_foia_officers_council: './js/chief_foia_officers_council.jsx',
     wizard: './js/wizard.jsx',
     agency_search: './js/agency_search.jsx',
+    search_results: './js/search_results.jsx',
   },
   output: {
     path: path.resolve(__dirname, 'www.foia.gov/assets/js'),
