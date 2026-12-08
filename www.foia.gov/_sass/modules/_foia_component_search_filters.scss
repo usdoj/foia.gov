@@ -1,0 +1,94 @@
+$search-filters-checkbox-size: 2.4rem;
+
+.foia-component-search-filters__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: $space-3-5x;
+}
+
+.foia-component-search-filters__title {
+  margin: 0;
+  font-family: $font-serif;
+  font-size: $h3-font-size;
+  font-weight: $font-bold;
+  line-height: 1.45;
+  color: $color-primary-darkest;
+}
+
+.foia-component-search-filters__clear {
+  margin: -$space-1x 0;
+  font-size: $base-font-size;
+  font-weight: $font-normal;
+  line-height: 1.5;
+  color: $color-blue-light;
+
+  &:hover,
+  &:active {
+    color: $color-primary-darkest;
+  }
+}
+
+.foia-component-search-filters__group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  + .foia-component-search-filters__group {
+    margin-top: $space-3-5x;
+  }
+}
+
+.foia-component-search-filters__legend {
+  margin: 0 0 $space-1-5x;
+  padding: 0;
+  font-family: $font-sans;
+  font-size: $h3-font-size-sans;
+  font-weight: $font-bold;
+  line-height: 1.5;
+  color: $color-primary-darkest;
+}
+
+.foia-component-search-filters__options {
+  margin: 0;
+}
+
+.foia-component-search-filters__option {
+  margin: 0;
+
+  + .foia-component-search-filters__option {
+    margin-top: $space-2x;
+  }
+
+  [type=checkbox] + label {
+    display: flex;
+    align-items: flex-start;
+    margin: 0;
+    max-width: none;
+    font-size: $base-font-size;
+    font-weight: $font-normal;
+    line-height: 1.5;
+    color: $color-ink;
+  }
+
+  [type=checkbox] + label::before {
+    flex: none;
+    box-sizing: border-box;
+    width: $search-filters-checkbox-size;
+    height: $search-filters-checkbox-size;
+    margin: 0 $space-1x 0 0;
+    border: 2px solid $color-ink;
+    border-radius: 4px;
+    box-shadow: none;
+  }
+
+  [type=checkbox]:checked + label::before {
+    border-color: $color-blue-light;
+    background-color: $color-blue-light;
+    box-shadow: none;
+  }
+}
+
+.foia-component-search-filters__title:focus {
+  outline: 0;
+}
