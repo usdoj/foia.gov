@@ -71,11 +71,11 @@ class AgencyComponent extends Record(defaults) {
 
   static agencyMission(agencyComponent) {
     if (agencyComponent.description) {
-      return agencyComponent.description.value;
+      return agencyComponent.description.processed;
     }
 
     if (agencyComponent.agency.description) {
-      return agencyComponent.agency.description.value;
+      return agencyComponent.agency.description.processed;
     }
 
     return '';
