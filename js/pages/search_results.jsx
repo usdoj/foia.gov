@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { useUrlParams } from '../util/use_url';
 import { fetchSearchResults } from '../util/searchgov_api';
@@ -81,6 +81,7 @@ function SearchResultsPage() {
   const [status, setStatus] = useState('idle');
   const [response, setResponse] = useState(null);
   const [showAll, setShowAll] = useState(false);
+  const firstHiddenRef = useRef(null);
 
   useEffect(() => {
     const searchParams = new URLSearchParams(searchKey);
@@ -114,6 +115,13 @@ function SearchResultsPage() {
       current = false;
     };
   }, [searchKey]);
+
+  // "See all" disappears on click, so move focus to the first result it revealed.
+  useEffect(() => {
+    if (showAll && firstHiddenRef.current) {
+      firstHiddenRef.current.querySelector('a').focus();
+    }
+  }, [showAll]);
 
   // Push without scrolling so the filter the user just clicked stays in view.
   const updateFilters = (nextFilters) => {
@@ -159,7 +167,7 @@ function SearchResultsPage() {
       {status === 'loading' && !response && <p>Loading results…</p>}
 
       {status === 'error' && (
-        <p>Search is not available right now. Please try again later.</p>
+        <p role="alert">Search is not available right now. Please try again later.</p>
       )}
 
       {response && status !== 'idle' && status !== 'error' && (
@@ -182,7 +190,7 @@ function SearchResultsPage() {
               Most helpful publicly available options for this topic
             </h2>
 
-            <p className="usa-sr-only">
+            <p className="usa-sr-only" role="status">
               {total.toLocaleString()}
               {' '}
               {total === 1 ? 'result' : 'results'}
@@ -198,8 +206,12 @@ function SearchResultsPage() {
                     result={{ title: bet.title, url: bet.url, snippet: bet.description }}
                   />
                 ))}
-                {visibleResults.map((result) => (
-                  <SearchResult key={result.url} result={result} />
+                {visibleResults.map((result, index) => (
+                  <SearchResult
+                    key={result.url}
+                    result={result}
+                    ref={index === INITIAL_RESULT_COUNT ? firstHiddenRef : null}
+                  />
                 ))}
               </ul>
             ) : (

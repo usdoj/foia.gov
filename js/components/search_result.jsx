@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import HighlightedText from './highlighted_text';
 import { agencyForUrl, fileTypeLabel, formatDate } from '../util/search_result_details';
 
-function SearchResult({ result }) {
+const SearchResult = React.forwardRef(({ result }, ref) => {
   const {
     title, url, snippet, thumbnail_url: thumbnailUrl, updated_date: updatedDate,
   } = result;
@@ -13,7 +13,7 @@ function SearchResult({ result }) {
   const tags = [agencyForUrl(url)].filter(Boolean);
 
   return (
-    <li className="foia-component-search-result">
+    <li className="foia-component-search-result" ref={ref}>
       <div className="foia-component-search-result__image">
         {thumbnailUrl ? (
           <img src={thumbnailUrl} alt="" />
@@ -53,7 +53,9 @@ function SearchResult({ result }) {
       </div>
     </li>
   );
-}
+});
+
+SearchResult.displayName = 'SearchResult';
 
 SearchResult.propTypes = {
   result: PropTypes.shape({
