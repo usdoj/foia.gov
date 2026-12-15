@@ -27,30 +27,29 @@ function optionId(group, option) {
  *
  * On small screens the filters collapse behind a "Filter results" toggle.
  */
-function SearchResultsFilters({ groups }) {
-  const [selected, setSelected] = useState([]);
+function SearchResultsFilters({
+  groups, values, onChange, onClearAll,
+}) {
   const [open, setOpen] = useState(false);
   const collapsible = useMediaQuery(COLLAPSIBLE_QUERY);
   const titleRef = useRef(null);
 
+  const hasSelection = groups.some((group) => {
+    const value = values[group.name];
+    return Array.isArray(value) ? value.length > 0 : Boolean(value);
+  });
+
   // The button disappears on click, so move focus somewhere predictable.
   const clearAll = () => {
-    setSelected([]);
+    onClearAll();
     titleRef.current.focus();
   };
 
-  const toggle = (id) => {
-    setSelected((current) => (
-      current.includes(id) ? current.filter((value) => value !== id) : [...current, id]
-    ));
-  };
-
-  // Radio groups hold one value. Picking the empty value clears the group.
-  const choose = (groupIds, id, value) => {
-    setSelected((current) => [
-      ...current.filter((selectedId) => !groupIds.includes(selectedId)),
-      ...(value ? [id] : []),
-    ]);
+  const toggle = (group, value) => {
+    const current = values[group.name] || [];
+    onChange(group.name, current.includes(value)
+      ? current.filter((selectedValue) => selectedValue !== value)
+      : [...current, value]);
   };
 
   return (
@@ -72,7 +71,7 @@ function SearchResultsFilters({ groups }) {
             </button>
           ) : 'Filter results'}
         </h2>
-        {selected.length > 0 && (
+        {hasSelection && (
           <button
             type="button"
             className="button-as-link foia-component-search-filters__clear"
@@ -100,10 +99,9 @@ function SearchResultsFilters({ groups }) {
               {group.options.map((option) => {
                 const id = optionId(group, option);
                 const isRadio = group.type === 'radio';
-                const groupIds = group.options.map((groupOption) => optionId(group, groupOption));
-                const checked = isRadio && !option.value
-                  ? !groupIds.some((groupId) => selected.includes(groupId))
-                  : selected.includes(id);
+                const checked = isRadio
+                  ? (values[group.name] || '') === option.value
+                  : (values[group.name] || []).includes(option.value);
                 return (
                   <li key={option.value} className="foia-component-search-filters__option">
                     <input
@@ -113,7 +111,7 @@ function SearchResultsFilters({ groups }) {
                       value={option.value}
                       checked={checked}
                       onChange={() => (
-                        isRadio ? choose(groupIds, id, option.value) : toggle(id)
+                        isRadio ? onChange(group.name, option.value) : toggle(group, option.value)
                       )}
                     />
                     <label htmlFor={id}>
@@ -142,6 +140,13 @@ SearchResultsFilters.propTypes = {
       count: PropTypes.number,
     })).isRequired,
   })).isRequired,
+  // Checkbox groups hold an array of values; radio groups hold one value.
+  values: PropTypes.objectOf(PropTypes.oneOfType([
+    PropTypes.string,
+    PropTypes.arrayOf(PropTypes.string),
+  ])).isRequired,
+  onChange: PropTypes.func.isRequired,
+  onClearAll: PropTypes.func.isRequired,
 };
 
 export default SearchResultsFilters;

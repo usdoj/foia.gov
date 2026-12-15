@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 import { useUrlParams } from '../util/use_url';
 import { fetchSearchResults } from '../util/searchgov_api';
+import { filtersFromParams, pageParamsFor } from '../util/search_filters';
 import SearchResult from '../components/search_result';
 import SearchResultsFilters from '../components/search_results_filters';
 import SearchResultsAgencies from '../components/search_results_agencies';
@@ -12,18 +13,7 @@ const AGENCY_OPTIONS = [
   { value: 'archives.gov', label: 'National Archives and Records Administration' },
   { value: 'fbi.gov', label: 'Federal Bureau of Investigation' },
   { value: 'cia.gov', label: 'Central Intelligence Agency' },
-  { value: 'defense.gov', label: 'Department of Defense' },
-];
-
-// Placeholder until we see what the API returns for dates.
-const DATE_OPTIONS = [
-  { value: '', label: 'Any time' },
-  { value: '2017', label: '2017', count: 123 },
-  { value: '2018', label: '2018', count: 134 },
-  { value: '2019', label: '2019', count: 4 },
-  { value: '2022', label: '2022', count: 1 },
-  { value: '2025', label: '2025', count: 1 },
-  { value: '2026', label: '2026', count: 27 },
+  { value: 'defense.gov whs.mil', label: 'Department of Defense' },
 ];
 
 // Placeholder until we know how to pick agencies for a search.
@@ -46,7 +36,9 @@ const FILE_TYPE_LABELS = {
  */
 function buildFilterGroups(response) {
   const aggregations = (response && response.web && response.web.aggregations) || [];
-  const mimeTypes = (aggregations.find((agg) => agg.mime_type) || {}).mime_type || [];
+  const bucketsFor = (field) => (aggregations.find((agg) => agg[field]) || {})[field] || [];
+  const mimeTypes = bucketsFor('mime_type');
+  const years = bucketsFor('changed');
 
   return [
     { name: 'agency', label: 'Agency', options: AGENCY_OPTIONS },
@@ -63,7 +55,14 @@ function buildFilterGroups(response) {
       name: 'date',
       label: 'Web Publication Date',
       type: 'radio',
-      options: DATE_OPTIONS,
+      options: [
+        { value: '', label: 'Any time' },
+        ...years.map((bucket) => ({
+          value: bucket.agg_key,
+          label: bucket.agg_key,
+          count: bucket.doc_count,
+        })),
+      ],
     },
   ];
 }
@@ -76,13 +75,17 @@ function buildFilterGroups(response) {
 function SearchResultsPage() {
   const params = useUrlParams();
   const query = (params.get('query') || '').trim();
+  const filters = filtersFromParams(params);
+  const searchKey = pageParamsFor(query, filters).toString();
 
   const [status, setStatus] = useState('idle');
   const [response, setResponse] = useState(null);
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
-    if (!query) {
+    const searchParams = new URLSearchParams(searchKey);
+    const currentQuery = searchParams.get('query');
+    if (!currentQuery) {
       setStatus('idle');
       return undefined;
     }
@@ -92,7 +95,7 @@ function SearchResultsPage() {
     setStatus('loading');
     setShowAll(false);
 
-    fetchSearchResults({ query })
+    fetchSearchResults({ query: currentQuery, filters: filtersFromParams(searchParams) })
       .then((data) => {
         if (!current) return;
         // Routed queries send the user straight to a page.
@@ -110,7 +113,13 @@ function SearchResultsPage() {
     return () => {
       current = false;
     };
-  }, [query]);
+  }, [searchKey]);
+
+  // Push without scrolling so the filter the user just clicked stays in view.
+  const updateFilters = (nextFilters) => {
+    window.history.pushState(null, '', `/search-results.html?${pageParamsFor(query, nextFilters)}`);
+    window.dispatchEvent(new Event('useUrl'));
+  };
 
   const bestBets = (response && response.text_best_bets) || [];
   const bestBetUrls = bestBets.map((bet) => bet.url);
@@ -147,21 +156,27 @@ function SearchResultsPage() {
 
       {status === 'idle' && <p>Enter a search term to find public records.</p>}
 
-      {status === 'loading' && <p>Loading results…</p>}
+      {status === 'loading' && !response && <p>Loading results…</p>}
 
       {status === 'error' && (
         <p>Search is not available right now. Please try again later.</p>
       )}
 
-      {status === 'done' && (
+      {response && status !== 'idle' && status !== 'error' && (
         <div className="foia-component-search-results__layout">
           <aside className="foia-component-search-results__sidebar" aria-label="Filter results">
-            <SearchResultsFilters groups={buildFilterGroups(response)} />
+            <SearchResultsFilters
+              groups={buildFilterGroups(response)}
+              values={filters}
+              onChange={(name, value) => updateFilters({ ...filters, [name]: value })}
+              onClearAll={() => updateFilters({ agency: [], mime_type: [], date: '' })}
+            />
           </aside>
 
           <section
             className="foia-component-search-results__main"
             aria-labelledby="search-results-main-title"
+            aria-busy={status === 'loading'}
           >
             <h2 className="foia-component-search-results__main-title" id="search-results-main-title">
               Most helpful publicly available options for this topic
