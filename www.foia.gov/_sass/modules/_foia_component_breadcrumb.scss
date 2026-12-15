@@ -26,6 +26,10 @@
 .foia-component-breadcrumb__link {
   color: $color-blue-light;
 
+  &:visited {
+    color: $color-blue-light;
+  }
+
   &:hover,
   &:focus-visible {
     text-decoration: underline;
