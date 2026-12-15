@@ -34,10 +34,12 @@ function SearchResultsFilters({
   const collapsible = useMediaQuery(COLLAPSIBLE_QUERY);
   const titleRef = useRef(null);
 
-  const hasSelection = groups.some((group) => {
+  const selectedCount = groups.reduce((count, group) => {
     const value = values[group.name];
-    return Array.isArray(value) ? value.length > 0 : Boolean(value);
-  });
+    if (Array.isArray(value)) return count + value.length;
+    return count + (value ? 1 : 0);
+  }, 0);
+  const hasSelection = selectedCount > 0;
 
   // The button disappears on click, so move focus somewhere predictable.
   const clearAll = () => {
@@ -68,6 +70,12 @@ function SearchResultsFilters({
               onClick={() => setOpen(!open)}
             >
               Filter results
+              {hasSelection && (
+                <>
+                  <span aria-hidden="true">{` (${selectedCount})`}</span>
+                  <span className="usa-sr-only">{`, ${selectedCount} selected`}</span>
+                </>
+              )}
             </button>
           ) : 'Filter results'}
         </h2>

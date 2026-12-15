@@ -178,3 +178,7 @@ $search-filters-checkbox-size: 2.4rem;
   color: $color-primary-darkest;
   pointer-events: none;
 }
+
+#content .foia-component-search-filters__toggle span {
+  display: inline;
+}
