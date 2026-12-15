@@ -4,13 +4,13 @@ import PropTypes from 'prop-types';
 import HighlightedText from './highlighted_text';
 import { agencyForUrl, fileTypeLabel, formatDate } from '../util/search_result_details';
 
-function SearchResult({ result, extraTags }) {
+function SearchResult({ result }) {
   const {
     title, url, snippet, thumbnail_url: thumbnailUrl, updated_date: updatedDate,
   } = result;
   const fileType = fileTypeLabel(result);
   const updated = formatDate(updatedDate);
-  const tags = [...(extraTags || []), fileType, agencyForUrl(url)].filter(Boolean);
+  const tags = [agencyForUrl(url)].filter(Boolean);
 
   return (
     <li className="foia-component-search-result">
@@ -64,7 +64,6 @@ SearchResult.propTypes = {
     updated_date: PropTypes.string,
     mime_type: PropTypes.string,
   }).isRequired,
-  extraTags: PropTypes.arrayOf(PropTypes.string),
 };
 
 export default SearchResult;

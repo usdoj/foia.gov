@@ -30,6 +30,7 @@ $search-field-height: 4.8rem;
 
 .foia-component-search-results__input {
   flex: 1;
+  min-width: 0;
   height: $search-field-height;
   max-width: none;
   margin: 0;
@@ -66,6 +67,8 @@ $search-field-height: 4.8rem;
 }
 
 form .foia-component-search-results__button {
+  flex: none;
+  width: auto;
   height: $search-field-height;
   margin: 0;
   padding: 0 2.2rem;
@@ -88,7 +91,10 @@ form .foia-component-search-results__button {
   display: inline-flex;
   align-items: center;
   gap: $space-1x;
+  width: auto;
   margin: $space-2-5x 0 0;
+  padding-top: 1.6rem;
+  padding-bottom: 1.6rem;
   font-weight: $font-bold;
   background-color: $color-blue-light;
 

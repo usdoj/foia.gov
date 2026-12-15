@@ -4,6 +4,8 @@ import { useUrlParams } from '../util/use_url';
 import { fetchSearchResults } from '../util/searchgov_api';
 import SearchResult from '../components/search_result';
 import SearchResultsFilters from '../components/search_results_filters';
+import SearchResultsAgencies from '../components/search_results_agencies';
+import SearchResultsHelp from '../components/search_results_help';
 
 // Placeholder list. Values are sitelimit domains.
 const AGENCY_OPTIONS = [
@@ -12,6 +14,23 @@ const AGENCY_OPTIONS = [
   { value: 'cia.gov', label: 'Central Intelligence Agency' },
   { value: 'defense.gov', label: 'Department of Defense' },
 ];
+
+// Placeholder until we see what the API returns for dates.
+const DATE_OPTIONS = [
+  { value: '', label: 'Any time' },
+  { value: '2017', label: '2017', count: 123 },
+  { value: '2018', label: '2018', count: 134 },
+  { value: '2019', label: '2019', count: 4 },
+  { value: '2022', label: '2022', count: 1 },
+  { value: '2025', label: '2025', count: 1 },
+  { value: '2026', label: '2026', count: 27 },
+];
+
+// Placeholder until we know how to pick agencies for a search.
+const LIKELY_AGENCIES = AGENCY_OPTIONS.map((agency) => ({
+  label: agency.label,
+  url: '/agency-search.html',
+}));
 
 const INITIAL_RESULT_COUNT = 4;
 
@@ -39,6 +58,12 @@ function buildFilterGroups(response) {
         label: FILE_TYPE_LABELS[bucket.agg_key] || bucket.agg_key,
         count: bucket.doc_count,
       })),
+    },
+    {
+      name: 'date',
+      label: 'Web Publication Date',
+      type: 'radio',
+      options: DATE_OPTIONS,
     },
   ];
 }
@@ -156,7 +181,6 @@ function SearchResultsPage() {
                   <SearchResult
                     key={`best-bet-${bet.id}`}
                     result={{ title: bet.title, url: bet.url, snippet: bet.description }}
-                    extraTags={['Recommended']}
                   />
                 ))}
                 {visibleResults.map((result) => (
@@ -179,6 +203,10 @@ function SearchResultsPage() {
                 <span aria-hidden="true">→</span>
               </button>
             )}
+
+            <SearchResultsAgencies agencies={LIKELY_AGENCIES} />
+
+            <SearchResultsHelp />
 
             <p className="foia-component-search-results__powered-by">Powered by SearchGov</p>
           </section>
