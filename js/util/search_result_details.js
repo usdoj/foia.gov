@@ -38,7 +38,7 @@ function agencyForDomain(domain, agencies, overrides) {
 }
 
 /**
- * Agency name for a result URL, or its domain when the agency is unknown.
+ * Agency name for a result URL, or null when the agency is unknown.
  *
  * Checks the hostname, then each parent domain, so vault.fbi.gov finds fbi.gov.
  *
@@ -60,7 +60,7 @@ export function agencyForUrl(url, agencies = federalAgencyDomains, overrides = A
     const agency = agencyForDomain(labels.slice(i).join('.'), agencies, overrides);
     if (agency) return agency;
   }
-  return hostname.replace(/^www\./, '');
+  return null;
 }
 
 /**

@@ -26,11 +26,11 @@ describe('search result details', () => {
     });
 
     it('does not match a domain that only ends the same way', () => {
-      expect(lookup('https://notfbi.gov/')).to.equal('notfbi.gov');
+      expect(lookup('https://notfbi.gov/')).to.equal(null);
     });
 
-    it('falls back to the domain without www', () => {
-      expect(lookup('https://www.example.gov/page')).to.equal('example.gov');
+    it('returns null for an unknown domain', () => {
+      expect(lookup('https://www.example.gov/page')).to.equal(null);
     });
 
     it('uses the get.gov list and overrides by default', () => {
