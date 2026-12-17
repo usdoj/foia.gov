@@ -1,7 +1,8 @@
 import sampleResponse from '../../samples/searchgov_results_sample.json';
+import { DATE_RANGES, dateRangeStart } from './search_filters';
 
 /**
- * Fake SearchGov search over the sample results, used until we have an API key.
+ * Fake SearchGov search over the sample results, used when there's no API key.
  *
  * Filters the sample results in the browser roughly the way the API would.
  * Counts and totals are only as realistic as the sample file.
@@ -29,9 +30,9 @@ function matchesQuery(result, query) {
   return words.some((word) => text.includes(word));
 }
 
-export function yearOf(result) {
+function changedSince(result, range, now) {
   const date = result.updated_date || result.publication_date;
-  return date ? date.slice(0, 4) : null;
+  return Boolean(date) && date >= dateRangeStart(range, now);
 }
 
 function countBy(results, keyFor) {
@@ -47,14 +48,15 @@ function countBy(results, keyFor) {
  * @param {string} query
  * @param {object} filters See search_filters.js
  * @param {object} [response] Defaults to the sample file
+ * @param {Date} [now]
  */
-export default function sampleSearch(query, filters, response = sampleResponse) {
+export default function sampleSearch(query, filters, response = sampleResponse, now = new Date()) {
   const all = response.web.results.filter((result) => matchesQuery(result, query));
   const results = all.filter((result) => (
     (filters.agency.length === 0
       || filters.agency.some((sitelimit) => matchesSite(result.url, sitelimit)))
-    && (filters.mime_type.length === 0 || filters.mime_type.includes(result.mime_type))
-    && (!filters.date || yearOf(result) === filters.date)
+    && (!filters.mime_type || result.mime_type === filters.mime_type)
+    && (!filters.date || changedSince(result, filters.date, now))
   ));
 
   const bestBets = (response.text_best_bets || []).filter((bet) => matchesQuery(
@@ -73,7 +75,12 @@ export default function sampleSearch(query, filters, response = sampleResponse) 
       total: results.length === response.web.results.length ? response.web.total : results.length,
       aggregations: [
         { mime_type: countBy(all, (result) => result.mime_type) },
-        { changed: countBy(all, yearOf) },
+        {
+          changed: Object.keys(DATE_RANGES).map((range) => ({
+            agg_key: DATE_RANGES[range].aggKey,
+            doc_count: all.filter((result) => changedSince(result, range, now)).length,
+          })),
+        },
       ],
     },
   };

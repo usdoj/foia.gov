@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { useUrlParams } from '../util/use_url';
 import { fetchSearchResults } from '../util/searchgov_api';
-import { filtersFromParams, pageParamsFor } from '../util/search_filters';
+import { DATE_RANGES, filtersFromParams, pageParamsFor } from '../util/search_filters';
 import SearchResult from '../components/search_result';
 import SearchResultsFilters from '../components/search_results_filters';
 import SearchResultsAgencies from '../components/search_results_agencies';
@@ -24,10 +24,10 @@ const LIKELY_AGENCIES = AGENCY_OPTIONS.map((agency) => ({
 
 const INITIAL_RESULT_COUNT = 4;
 
-const FILE_TYPE_LABELS = {
-  'text/html': 'Web page',
-  'application/pdf': 'PDF',
-};
+const FILE_TYPES = [
+  { value: 'text/html', label: 'Web pages' },
+  { value: 'application/pdf', label: 'PDFs' },
+];
 
 /**
  * Build filter groups from a SearchGov response.
@@ -36,31 +36,36 @@ const FILE_TYPE_LABELS = {
  */
 function buildFilterGroups(response) {
   const aggregations = (response && response.web && response.web.aggregations) || [];
-  const bucketsFor = (field) => (aggregations.find((agg) => agg[field]) || {})[field] || [];
-  const mimeTypes = bucketsFor('mime_type');
-  const years = bucketsFor('changed');
+  const countFor = (field, key) => {
+    const buckets = (aggregations.find((agg) => agg[field]) || {})[field] || [];
+    const bucket = buckets.find((item) => item.agg_key === key);
+    return bucket ? bucket.doc_count : undefined;
+  };
 
   return [
     { name: 'agency', label: 'Agency', options: AGENCY_OPTIONS },
     {
       name: 'mime_type',
       label: 'File type',
-      options: mimeTypes.map((bucket) => ({
-        value: bucket.agg_key,
-        label: FILE_TYPE_LABELS[bucket.agg_key] || bucket.agg_key,
-        count: bucket.doc_count,
-      })),
+      type: 'radio',
+      options: [
+        { value: '', label: 'Both' },
+        ...FILE_TYPES.map((type) => ({
+          ...type,
+          count: countFor('mime_type', type.value),
+        })),
+      ],
     },
     {
       name: 'date',
-      label: 'Web Publication Date',
+      label: 'Last updated',
       type: 'radio',
       options: [
         { value: '', label: 'Any time' },
-        ...years.map((bucket) => ({
-          value: bucket.agg_key,
-          label: bucket.agg_key,
-          count: bucket.doc_count,
+        ...Object.keys(DATE_RANGES).map((range) => ({
+          value: range,
+          label: DATE_RANGES[range].label,
+          count: countFor('changed', DATE_RANGES[range].aggKey),
         })),
       ],
     },
@@ -177,7 +182,7 @@ function SearchResultsPage() {
               groups={buildFilterGroups(response)}
               values={filters}
               onChange={(name, value) => updateFilters({ ...filters, [name]: value })}
-              onClearAll={() => updateFilters({ agency: [], mime_type: [], date: '' })}
+              onClearAll={() => updateFilters({ agency: [], mime_type: '', date: '' })}
             />
           </aside>
 
