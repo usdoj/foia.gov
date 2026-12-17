@@ -4,17 +4,39 @@ import { agencyForUrl, fileTypeLabel, formatDate } from '../../util/search_resul
 
 describe('search result details', () => {
   describe('agencyForUrl', () => {
-    it('matches a known domain and its subdomains', () => {
-      expect(agencyForUrl('https://www.archives.gov/research/jfk')).to.equal('National Archives and Records Administration');
-      expect(agencyForUrl('https://vault.fbi.gov/jfk')).to.equal('Federal Bureau of Investigation');
+    const agencies = {
+      'energy.gov': 'Department of Energy',
+      'fbi.gov': 'Department of Justice',
+      'justice.gov': 'Department of Justice',
+    };
+    const overrides = { 'fbi.gov': 'Federal Bureau of Investigation' };
+    const lookup = (url) => agencyForUrl(url, agencies, overrides);
+
+    it('uses the agency that owns the domain', () => {
+      expect(lookup('https://www.energy.gov/foia')).to.equal('Department of Energy');
+    });
+
+    it('matches subdomains through their parent domain', () => {
+      expect(lookup('https://www.justice.gov/oip')).to.equal('Department of Justice');
+      expect(lookup('https://vault.fbi.gov/jfk')).to.equal('Federal Bureau of Investigation');
+    });
+
+    it('prefers an override to the owning agency', () => {
+      expect(lookup('https://www.fbi.gov/')).to.equal('Federal Bureau of Investigation');
     });
 
     it('does not match a domain that only ends the same way', () => {
-      expect(agencyForUrl('https://notfbi.gov/')).to.equal('notfbi.gov');
+      expect(lookup('https://notfbi.gov/')).to.equal('notfbi.gov');
     });
 
     it('falls back to the domain without www', () => {
-      expect(agencyForUrl('https://www.example.gov/page')).to.equal('example.gov');
+      expect(lookup('https://www.example.gov/page')).to.equal('example.gov');
+    });
+
+    it('uses the get.gov list and overrides by default', () => {
+      expect(agencyForUrl('https://www.va.gov/')).to.equal('Department of Veterans Affairs');
+      expect(agencyForUrl('https://www.nps.gov/')).to.equal('National Park Service');
+      expect(agencyForUrl('https://www.army.mil/')).to.equal('Department of the Army');
     });
 
     it('returns null for an invalid URL', () => {
