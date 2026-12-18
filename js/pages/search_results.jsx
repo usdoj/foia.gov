@@ -9,6 +9,7 @@ import SearchResultsAgencies from '../components/search_results_agencies';
 import SearchResultsHelp from '../components/search_results_help';
 import SearchResultsPager from '../components/search_results_pager';
 import { agenciesInResults, agencyById, searchAgencies } from '../util/search_agencies';
+import { fetchAgencyLinks } from '../util/foia_agency_links';
 import {
   RESULTS_PER_PAGE, lastPage, offsetFor, pageFromParams,
 } from '../util/search_paging';
@@ -19,6 +20,9 @@ const AGENCY_SAMPLE_SIZE = 50;
 const AGENCY_VISIBLE_COUNT = 5;
 
 const LIKELY_AGENCY_COUNT = 4;
+
+// Agencies to look up, since some have no FOIA.gov page.
+const LIKELY_AGENCY_CANDIDATES = 10;
 
 const toOption = (agency) => ({ value: agency.id, label: agency.name });
 
@@ -88,6 +92,7 @@ function SearchResultsPage() {
   const [response, setResponse] = useState(null);
   // Agencies in the results, kept while agencies are picked so the list doesn't shrink.
   const [foundAgencies, setFoundAgencies] = useState({ key: null, agencies: [] });
+  const [agencyLinks, setAgencyLinks] = useState({ key: null, links: [] });
   const [showAll, setShowAll] = useState(false);
   const pagerRef = useRef(null);
   const headingRef = useRef(null);
@@ -159,6 +164,26 @@ function SearchResultsPage() {
     };
   }, [searchKey]);
 
+  useEffect(() => {
+    const { key, agencies: found } = foundAgencies;
+    if (!key) return undefined;
+
+    let current = true;
+    const candidates = found.slice(0, LIKELY_AGENCY_CANDIDATES);
+    fetchAgencyLinks(candidates, LIKELY_AGENCY_COUNT)
+      .catch(() => candidates.slice(0, LIKELY_AGENCY_COUNT).map((agency) => ({
+        label: agency.name,
+        url: '/agency-search.html',
+      })))
+      .then((links) => {
+        if (current) setAgencyLinks({ key, links });
+      });
+
+    return () => {
+      current = false;
+    };
+  }, [foundAgencies]);
+
   // "See all" disappears on click, so move focus to the page links that replace it.
   useEffect(() => {
     const link = showAll && pagerRef.current && pagerRef.current.querySelector('a[rel=next], a');
@@ -194,10 +219,7 @@ function SearchResultsPage() {
     .filter((result) => !bestBetUrls.includes(result.url));
   const agencyKey = pageParamsFor(query, { ...filters, agency: [] }).toString();
   const agencies = foundAgencies.key === agencyKey ? foundAgencies.agencies : [];
-  const likelyAgencies = agencies.slice(0, LIKELY_AGENCY_COUNT).map((agency) => ({
-    label: agency.name,
-    url: '/agency-search.html',
-  }));
+  const likelyAgencies = agencyLinks.key === agencyKey ? agencyLinks.links : [];
   const total = (response && response.web && response.web.total) || 0;
   const expanded = showAll || page > 1;
 
