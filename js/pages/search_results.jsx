@@ -170,11 +170,9 @@ function SearchResultsPage() {
 
     let current = true;
     const candidates = found.slice(0, LIKELY_AGENCY_CANDIDATES);
+    // Without the FOIA API there are no pages to link to, so the section is hidden.
     fetchAgencyLinks(candidates, LIKELY_AGENCY_COUNT)
-      .catch(() => candidates.slice(0, LIKELY_AGENCY_COUNT).map((agency) => ({
-        label: agency.name,
-        url: '/agency-search.html',
-      })))
+      .catch(() => [])
       .then((links) => {
         if (current) setAgencyLinks({ key, links });
       });
