@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 
 import {
-  AGENCIES, agencyById, agencyId, buildAgencyList, sitelimitFor,
+  AGENCIES, agenciesInResults, agencyById, agencyId, buildAgencyList, searchAgencies, sitelimitFor,
 } from '../../util/search_agencies';
 import { agencyForUrl } from '../../util/search_result_details';
 
@@ -60,6 +60,43 @@ describe('search agencies', () => {
 
     it('skips unknown ids', () => {
       expect(sitelimitFor(['nope'])).to.equal('');
+    });
+  });
+
+  describe('agenciesInResults', () => {
+    const names = (results) => agenciesInResults(results).map((agency) => agency.name);
+
+    it('lists agencies with the most results first', () => {
+      expect(names([
+        { url: 'https://www.archives.gov/a' },
+        { url: 'https://www.justice.gov/b' },
+        { url: 'https://www.justice.gov/c' },
+        { url: 'https://vault.fbi.gov/d' },
+      ])).to.deep.equal([
+        'Department of Justice',
+        'National Archives and Records Administration',
+        'Federal Bureau of Investigation',
+      ]);
+    });
+
+    it('skips results from unknown sites', () => {
+      expect(names([{ url: 'https://example.com/' }, { url: 'not a url' }])).to.deep.equal([]);
+    });
+  });
+
+  describe('searchAgencies', () => {
+    const names = (text) => searchAgencies(text).map((agency) => agency.name);
+
+    it('matches every typed word, in any order, ignoring case', () => {
+      expect(names('JUSTICE dep')).to.deep.equal(['Department of Justice']);
+    });
+
+    it('matches part of a word', () => {
+      expect(names('bureau of inv')).to.include('Federal Bureau of Investigation');
+    });
+
+    it('returns nothing for empty text', () => {
+      expect(searchAgencies('  ')).to.deep.equal([]);
     });
   });
 });

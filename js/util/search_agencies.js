@@ -1,5 +1,5 @@
 import federalAgencyDomains from '../data/federal_agency_domains.json';
-import { AGENCY_OVERRIDES } from './search_result_details';
+import { AGENCY_OVERRIDES, agencyForUrl } from './search_result_details';
 
 /**
  * Agencies for the agency filter, each with the websites it owns.
@@ -60,4 +60,39 @@ export function sitelimitFor(ids) {
     .filter(Boolean)
     .flatMap((agency) => agency.domains)
     .join(' ');
+}
+
+/**
+ * Agencies that own the given results, most results first.
+ *
+ * @param {Array<{url: string}>} results
+ * @returns {object[]} Agencies from AGENCIES
+ */
+export function agenciesInResults(results) {
+  const counts = {};
+  const order = [];
+  results.forEach(({ url }) => {
+    const name = agencyForUrl(url);
+    const agency = name && agencyById(agencyId(name));
+    if (!agency) return;
+    if (!counts[agency.id]) order.push(agency);
+    counts[agency.id] = (counts[agency.id] || 0) + 1;
+  });
+  // Array sort is stable, so ties keep the order they first appeared in.
+  return order.sort((a, b) => counts[b.id] - counts[a.id]);
+}
+
+/**
+ * Agencies whose name contains every typed word, e.g. "just dep".
+ *
+ * @param {string} text
+ * @returns {object[]}
+ */
+export function searchAgencies(text) {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return AGENCIES.filter((agency) => {
+    const name = agency.name.toLowerCase();
+    return words.every((word) => name.includes(word));
+  });
 }

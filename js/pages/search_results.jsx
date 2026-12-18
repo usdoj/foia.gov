@@ -8,32 +8,52 @@ import SearchResultsFilters from '../components/search_results_filters';
 import SearchResultsAgencies from '../components/search_results_agencies';
 import SearchResultsHelp from '../components/search_results_help';
 import SearchResultsPager from '../components/search_results_pager';
-import { agencyById } from '../util/search_agencies';
+import { agenciesInResults, agencyById, searchAgencies } from '../util/search_agencies';
 import {
   RESULTS_PER_PAGE, lastPage, offsetFor, pageFromParams,
 } from '../util/search_paging';
 
-// Placeholder until design picks which agencies to list.
-const AGENCY_OPTIONS = [
-  'national-archives-and-records-administration',
-  'federal-bureau-of-investigation',
-  'central-intelligence-agency',
-  'department-of-defense',
-].map(agencyById).map((agency) => ({ value: agency.id, label: agency.name }));
+// Page 1 asks for this many results to find the agencies behind a search.
+const AGENCY_SAMPLE_SIZE = 50;
 
-// Placeholder until we know how to pick agencies for a search.
-const LIKELY_AGENCIES = AGENCY_OPTIONS.map((agency) => ({
-  label: agency.label,
-  url: '/agency-search.html',
-}));
+const AGENCY_VISIBLE_COUNT = 5;
+
+const LIKELY_AGENCY_COUNT = 4;
+
+const toOption = (agency) => ({ value: agency.id, label: agency.name });
 
 const FILE_TYPES = [
   { value: 'text/html', label: 'Web pages' },
   { value: 'application/pdf', label: 'PDFs' },
 ];
 
-const FILTER_GROUPS = [
-  { name: 'agency', label: 'Agency', options: AGENCY_OPTIONS },
+/**
+ * Agency options: the agencies in the results, after any picked agencies
+ * that aren't among them.
+ *
+ * @param {object[]} found Agencies from agenciesInResults
+ * @param {string[]} picked Agency ids in the URL
+ */
+function agencyGroup(found, picked) {
+  const foundIds = found.map((agency) => agency.id);
+  const pickedElsewhere = picked
+    .filter((id) => !foundIds.includes(id))
+    .map(agencyById)
+    .filter(Boolean);
+  return {
+    name: 'agency',
+    label: 'Agency',
+    options: [...pickedElsewhere, ...found].map(toOption),
+    visibleCount: AGENCY_VISIBLE_COUNT,
+    search: {
+      label: 'Search agencies',
+      noMatches: 'No agencies match.',
+      find: (text) => searchAgencies(text).map(toOption),
+    },
+  };
+}
+
+const OTHER_FILTER_GROUPS = [
   {
     name: 'mime_type',
     label: 'File type',
@@ -66,6 +86,8 @@ function SearchResultsPage() {
 
   const [status, setStatus] = useState('idle');
   const [response, setResponse] = useState(null);
+  // Agencies in the results, kept while agencies are picked so the list doesn't shrink.
+  const [foundAgencies, setFoundAgencies] = useState({ key: null, agencies: [] });
   const [showAll, setShowAll] = useState(false);
   const pagerRef = useRef(null);
   const headingRef = useRef(null);
@@ -89,11 +111,12 @@ function SearchResultsPage() {
     setStatus('loading');
 
     const currentPage = pageFromParams(searchParams);
+    const currentFilters = filtersFromParams(searchParams);
     fetchSearchResults({
       query: currentQuery,
-      filters: filtersFromParams(searchParams),
+      filters: currentFilters,
       offset: offsetFor(currentPage),
-      limit: RESULTS_PER_PAGE,
+      limit: currentPage === 1 ? AGENCY_SAMPLE_SIZE : RESULTS_PER_PAGE,
     })
       .then((data) => {
         if (!current) return;
@@ -110,6 +133,12 @@ function SearchResultsPage() {
           window.history.replaceState(null, '', `/search-results.html?${searchParams}`);
           window.dispatchEvent(new Event('useUrl'));
           return;
+        }
+        if (currentFilters.agency.length === 0) {
+          const key = pageParamsFor(currentQuery, currentFilters).toString();
+          setFoundAgencies((found) => (currentPage === 1 || found.key !== key
+            ? { key, agencies: agenciesInResults((data.web && data.web.results) || []) }
+            : found));
         }
         setResponse(data);
         setStatus('done');
@@ -154,7 +183,14 @@ function SearchResultsPage() {
   const bestBets = (page === 1 && response && response.text_best_bets) || [];
   const bestBetUrls = bestBets.map((bet) => bet.url);
   const results = ((response && response.web && response.web.results) || [])
+    .slice(0, RESULTS_PER_PAGE)
     .filter((result) => !bestBetUrls.includes(result.url));
+  const agencyKey = pageParamsFor(query, { ...filters, agency: [] }).toString();
+  const agencies = foundAgencies.key === agencyKey ? foundAgencies.agencies : [];
+  const likelyAgencies = agencies.slice(0, LIKELY_AGENCY_COUNT).map((agency) => ({
+    label: agency.name,
+    url: '/agency-search.html',
+  }));
   const total = (response && response.web && response.web.total) || 0;
   const expanded = showAll || page > 1;
 
@@ -196,7 +232,7 @@ function SearchResultsPage() {
         <div className="foia-component-search-results__layout">
           <aside className="foia-component-search-results__sidebar" aria-label="Filter results">
             <SearchResultsFilters
-              groups={FILTER_GROUPS}
+              groups={[agencyGroup(agencies, filters.agency), ...OTHER_FILTER_GROUPS]}
               values={filters}
               onChange={(name, value) => updateFilters({ ...filters, [name]: value })}
               onClearAll={() => updateFilters({ agency: [], mime_type: '', date: '' })}
@@ -265,7 +301,7 @@ function SearchResultsPage() {
               </div>
             )}
 
-            <SearchResultsAgencies agencies={LIKELY_AGENCIES} />
+            <SearchResultsAgencies agencies={likelyAgencies} />
 
             <SearchResultsHelp />
 
