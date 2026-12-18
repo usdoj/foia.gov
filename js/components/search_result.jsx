@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 
 import HighlightedText from './highlighted_text';
@@ -9,13 +9,15 @@ const SearchResult = React.forwardRef(({ result }, ref) => {
     title, url, snippet, thumbnail_url: thumbnailUrl,
   } = result;
   const fileType = fileTypeLabel(result);
+  // Fall back to the file type when the image fails to load.
+  const [imageFailed, setImageFailed] = useState(false);
   const tags = [agencyForUrl(url)].filter(Boolean);
 
   return (
     <li className="foia-component-search-result" ref={ref}>
       <div className="foia-component-search-result__image">
-        {thumbnailUrl ? (
-          <img src={thumbnailUrl} alt="" />
+        {thumbnailUrl && !imageFailed ? (
+          <img src={thumbnailUrl} alt="" onError={() => setImageFailed(true)} />
         ) : (
           <span className="foia-component-search-result__file-type" aria-hidden="true">
             {fileType}
