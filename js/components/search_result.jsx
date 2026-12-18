@@ -2,14 +2,13 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 import HighlightedText from './highlighted_text';
-import { agencyForUrl, fileTypeLabel, formatDate } from '../util/search_result_details';
+import { agencyForUrl, fileTypeLabel } from '../util/search_result_details';
 
 const SearchResult = React.forwardRef(({ result }, ref) => {
   const {
-    title, url, snippet, thumbnail_url: thumbnailUrl, updated_date: updatedDate,
+    title, url, snippet, thumbnail_url: thumbnailUrl,
   } = result;
   const fileType = fileTypeLabel(result);
-  const updated = formatDate(updatedDate);
   const tags = [agencyForUrl(url)].filter(Boolean);
 
   return (
@@ -37,12 +36,6 @@ const SearchResult = React.forwardRef(({ result }, ref) => {
           </p>
         )}
 
-        {updated && (
-          <p className="foia-component-search-result__meta">
-            {`Updated ${updated}`}
-          </p>
-        )}
-
         {tags.length > 0 && (
           <ul className="foia-component-search-result__tags">
             {tags.map((tag) => (
@@ -63,7 +56,6 @@ SearchResult.propTypes = {
     url: PropTypes.string,
     snippet: PropTypes.string,
     thumbnail_url: PropTypes.string,
-    updated_date: PropTypes.string,
     mime_type: PropTypes.string,
   }).isRequired,
 };

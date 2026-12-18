@@ -73,23 +73,3 @@ export function fileTypeLabel({ mime_type: mimeType, url }) {
   }
   return 'Web page';
 }
-
-/**
- * Format a SearchGov date (YYYY-MM-DD) as "March 18, 2025".
- *
- * @param {string} value
- * @returns {string|null}
- */
-export function formatDate(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || '');
-  if (!match) {
-    return null;
-  }
-  const [, year, month, day] = match.map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
-}

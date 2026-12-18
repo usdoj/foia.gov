@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 
-import { agencyForUrl, fileTypeLabel, formatDate } from '../../util/search_result_details';
+import { agencyForUrl, fileTypeLabel } from '../../util/search_result_details';
 
 describe('search result details', () => {
   describe('agencyForUrl', () => {
@@ -55,17 +55,6 @@ describe('search result details', () => {
 
     it('defaults to web page', () => {
       expect(fileTypeLabel({ url: 'https://a.gov/pdf-guide' })).to.equal('Web page');
-    });
-  });
-
-  describe('formatDate', () => {
-    it('formats YYYY-MM-DD without shifting the day', () => {
-      expect(formatDate('2025-03-01')).to.equal('March 1, 2025');
-    });
-
-    it('returns null for missing or bad dates', () => {
-      expect(formatDate(null)).to.equal(null);
-      expect(formatDate('March 2025')).to.equal(null);
     });
   });
 });
