@@ -1,16 +1,17 @@
+import { sitelimitFor } from './search_agencies';
+
 /**
  * Search filter state, kept in the page URL.
  *
- * agency:    sitelimit values; one value can hold several space-separated domains
+ * agency:    agency ids from search_agencies.js
  * mime_type: a file type, or '' for both
  * date:      a DATE_RANGES key, or '' for any time
  */
 
-// aggKey is the bucket name in the API's "changed" facet.
 export const DATE_RANGES = {
-  week: { label: 'Last week', aggKey: 'Last Week' },
-  month: { label: 'Last month', aggKey: 'Last Month' },
-  year: { label: 'Last year', aggKey: 'Last Year' },
+  week: { label: 'Last week' },
+  month: { label: 'Last month' },
+  year: { label: 'Last year' },
 };
 
 /**
@@ -34,13 +35,15 @@ export function hasFilters(filters) {
  *
  * @param {string} query
  * @param {object} filters
+ * @param {number} [page]
  * @returns {URLSearchParams}
  */
-export function pageParamsFor(query, filters) {
+export function pageParamsFor(query, filters, page = 1) {
   const params = new URLSearchParams({ query });
   filters.agency.forEach((value) => params.append('agency', value));
   if (filters.mime_type) params.set('mime_type', filters.mime_type);
   if (filters.date) params.set('date', filters.date);
+  if (page > 1) params.set('page', String(page));
   return params;
 }
 
@@ -71,8 +74,9 @@ export function dateRangeStart(range, now = new Date()) {
 export function apiParamsFor(filters, now = new Date()) {
   const params = {};
 
-  if (filters.agency.length > 0) {
-    params.sitelimit = filters.agency.join(' ');
+  const sitelimit = sitelimitFor(filters.agency);
+  if (sitelimit) {
+    params.sitelimit = sitelimit;
   }
 
   if (filters.mime_type) {

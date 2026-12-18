@@ -108,3 +108,29 @@ form .foia-component-search-results__button {
   font-size: $small-font-size;
   color: $color-gray-cool-dark;
 }
+
+.foia-component-search-results .foia-component-pager {
+  margin: $space-4x auto 0;
+}
+
+.foia-component-search-results .foia-component-pager__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+@media all and (max-width: $medium-screen - 1) {
+  .foia-component-search-results .foia-component-pager__page-number--previous {
+    margin-right: $space-1x;
+  }
+
+  .foia-component-search-results .foia-component-pager__page-number--next {
+    margin-left: $space-1x;
+  }
+
+  .foia-component-search-results__pager-label {
+    @include sr-only();
+  }
+}

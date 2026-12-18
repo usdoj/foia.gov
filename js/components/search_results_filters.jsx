@@ -124,7 +124,6 @@ function SearchResultsFilters({
                     />
                     <label htmlFor={id}>
                       {option.label}
-                      {typeof option.count === 'number' && ` (${option.count.toLocaleString()})`}
                     </label>
                   </li>
                 );
@@ -145,7 +144,6 @@ SearchResultsFilters.propTypes = {
     options: PropTypes.arrayOf(PropTypes.shape({
       value: PropTypes.string.isRequired,
       label: PropTypes.string.isRequired,
-      count: PropTypes.number,
     })).isRequired,
   })).isRequired,
   // Checkbox groups hold an array of values; radio groups hold one value.

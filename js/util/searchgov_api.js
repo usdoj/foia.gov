@@ -19,7 +19,7 @@ const AFFILIATE = 'foia.gov';
  * @returns {Promise<object>} SearchGov response
  */
 export function fetchSearchResults({
-  query, filters, offset = 0, limit = 20,
+  query, filters, offset = 0, limit = 10,
 }) {
   const accessKey = settings.api.searchgovAccessKey;
 
@@ -33,7 +33,6 @@ export function fetchSearchResults({
     query,
     offset: String(offset),
     limit: String(limit),
-    include_facets: 'true',
     ...apiParamsFor(filters),
   });
 

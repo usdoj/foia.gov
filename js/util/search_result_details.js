@@ -2,7 +2,7 @@ import federalAgencyDomains from '../data/federal_agency_domains.json';
 
 // Well-known components that read better than their parent agency, plus .mil
 // sites, which get.gov doesn't cover.
-const AGENCY_OVERRIDES = {
+export const AGENCY_OVERRIDES = {
   'fbi.gov': 'Federal Bureau of Investigation',
   'dea.gov': 'Drug Enforcement Administration',
   'atf.gov': 'Bureau of Alcohol, Tobacco, Firearms and Explosives',

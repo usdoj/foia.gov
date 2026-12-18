@@ -1,5 +1,6 @@
 import sampleResponse from '../../samples/searchgov_results_sample.json';
-import { DATE_RANGES, dateRangeStart } from './search_filters';
+import { dateRangeStart } from './search_filters';
+import { sitelimitFor } from './search_agencies';
 
 /**
  * Fake SearchGov search over the sample results, used when there's no API key.
@@ -35,15 +36,6 @@ function changedSince(result, range, now) {
   return Boolean(date) && date >= dateRangeStart(range, now);
 }
 
-function countBy(results, keyFor) {
-  const counts = {};
-  results.forEach((result) => {
-    const key = keyFor(result);
-    if (key) counts[key] = (counts[key] || 0) + 1;
-  });
-  return Object.keys(counts).sort().map((key) => ({ agg_key: key, doc_count: counts[key] }));
-}
-
 /**
  * @param {string} query
  * @param {object} filters See search_filters.js
@@ -54,7 +46,7 @@ export default function sampleSearch(query, filters, response = sampleResponse, 
   const all = response.web.results.filter((result) => matchesQuery(result, query));
   const results = all.filter((result) => (
     (filters.agency.length === 0
-      || filters.agency.some((sitelimit) => matchesSite(result.url, sitelimit)))
+      || matchesSite(result.url, sitelimitFor(filters.agency)))
     && (!filters.mime_type || result.mime_type === filters.mime_type)
     && (!filters.date || changedSince(result, filters.date, now))
   ));
@@ -73,15 +65,6 @@ export default function sampleSearch(query, filters, response = sampleResponse, 
       results,
       // Keep the sample's larger total until something narrows the results.
       total: results.length === response.web.results.length ? response.web.total : results.length,
-      aggregations: [
-        { mime_type: countBy(all, (result) => result.mime_type) },
-        {
-          changed: Object.keys(DATE_RANGES).map((range) => ({
-            agg_key: DATE_RANGES[range].aggKey,
-            doc_count: all.filter((result) => changedSince(result, range, now)).length,
-          })),
-        },
-      ],
     },
   };
 }

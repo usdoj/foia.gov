@@ -35,7 +35,7 @@ describe('search filters', () => {
   describe('filtersFromParams and pageParamsFor', () => {
     it('round-trips filters through the URL', () => {
       const filters = {
-        agency: ['fbi.gov', 'defense.gov whs.mil'],
+        agency: ['federal-bureau-of-investigation', 'department-of-defense'],
         mime_type: 'application/pdf',
         date: 'month',
       };
@@ -63,7 +63,7 @@ describe('search filters', () => {
       expect(hasFilters(NO_FILTERS)).to.equal(false);
       expect(hasFilters({ ...NO_FILTERS, date: 'week' })).to.equal(true);
       expect(hasFilters({ ...NO_FILTERS, mime_type: 'application/pdf' })).to.equal(true);
-      expect(hasFilters({ ...NO_FILTERS, agency: ['fbi.gov'] })).to.equal(true);
+      expect(hasFilters({ ...NO_FILTERS, agency: ['federal-bureau-of-investigation'] })).to.equal(true);
     });
   });
 
@@ -72,9 +72,17 @@ describe('search filters', () => {
       expect(apiParamsFor(NO_FILTERS)).to.deep.equal({});
     });
 
-    it('joins agencies into one sitelimit', () => {
-      expect(apiParamsFor({ ...NO_FILTERS, agency: ['fbi.gov', 'defense.gov whs.mil'] }))
-        .to.deep.equal({ sitelimit: 'fbi.gov defense.gov whs.mil' });
+    it('sends every website of the picked agencies as one sitelimit', () => {
+      const { sitelimit } = apiParamsFor({
+        ...NO_FILTERS, agency: ['federal-bureau-of-investigation', 'department-of-defense'],
+      });
+      const domains = sitelimit.split(' ');
+      expect(domains[0]).to.equal('fbi.gov');
+      expect(domains).to.include.members(['defense.gov', 'dod.mil', 'whs.mil']);
+    });
+
+    it('skips unknown agencies', () => {
+      expect(apiParamsFor({ ...NO_FILTERS, agency: ['not-an-agency'] })).to.deep.equal({});
     });
 
     it('sends the file type', () => {
@@ -120,14 +128,14 @@ describe('sample search', () => {
     expect(response.text_best_bets).to.have.length(0);
   });
 
-  it('filters by agency domain, including subdomains', () => {
-    const response = sampleSearch('jfk', { ...NO_FILTERS, agency: ['fbi.gov'] }, RESPONSE);
+  it('filters by agency, including subdomains', () => {
+    const response = sampleSearch('jfk', { ...NO_FILTERS, agency: ['federal-bureau-of-investigation'] }, RESPONSE);
     expect(urls(response)).to.deep.equal(['https://vault.fbi.gov/jfk']);
     expect(response.web.total).to.equal(1);
   });
 
-  it('matches any domain in a multi-domain agency value', () => {
-    const response = sampleSearch('jfk kennedy', { ...NO_FILTERS, agency: ['defense.gov whs.mil'] }, RESPONSE);
+  it('matches any website an agency owns', () => {
+    const response = sampleSearch('jfk kennedy', { ...NO_FILTERS, agency: ['department-of-defense'] }, RESPONSE);
     expect(urls(response)).to.deep.equal(['https://www.esd.whs.mil/c.pdf']);
   });
 
@@ -148,27 +156,8 @@ describe('sample search', () => {
 
   it('combines filters', () => {
     const response = sampleSearch('jfk', {
-      agency: ['archives.gov'], mime_type: 'text/html', date: 'year',
+      agency: ['national-archives-and-records-administration'], mime_type: 'text/html', date: 'year',
     }, RESPONSE, NOW);
     expect(urls(response)).to.deep.equal(['https://www.archives.gov/a']);
-  });
-
-  it('counts file types and date ranges across all matching results', () => {
-    const { aggregations } = sampleSearch('jfk kennedy', { ...NO_FILTERS, date: 'week' }, RESPONSE, NOW).web;
-    expect(aggregations).to.deep.equal([
-      {
-        mime_type: [
-          { agg_key: 'application/pdf', doc_count: 2 },
-          { agg_key: 'text/html', doc_count: 2 },
-        ],
-      },
-      {
-        changed: [
-          { agg_key: 'Last Week', doc_count: 0 },
-          { agg_key: 'Last Month', doc_count: 1 },
-          { agg_key: 'Last Year', doc_count: 2 },
-        ],
-      },
-    ]);
   });
 });
