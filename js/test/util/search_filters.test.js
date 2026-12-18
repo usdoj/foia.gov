@@ -1,35 +1,11 @@
 import { expect } from 'chai';
 
 import {
-  apiParamsFor, dateRangeStart, filtersFromParams, hasFilters, pageParamsFor,
+  apiParamsFor, dateRangeStart, filtersFromParams, pageParamsFor,
 } from '../../util/search_filters';
-import sampleSearch from '../../util/searchgov_sample';
 
 const NO_FILTERS = { agency: [], mime_type: '', date: '' };
 const NOW = new Date('2023-01-20T12:00:00Z');
-
-const RESPONSE = {
-  web: {
-    total: 248,
-    results: [
-      {
-        title: 'Warren \ue000JFK\ue001 report', url: 'https://www.archives.gov/a', mime_type: 'text/html', updated_date: '2023-01-10',
-      },
-      {
-        title: 'JFK review board', url: 'https://www.archives.gov/b.pdf', mime_type: 'application/pdf', updated_date: '2018-11-05',
-      },
-      {
-        title: 'Vault', snippet: 'JFK files', url: 'https://vault.fbi.gov/jfk', mime_type: 'text/html', publication_date: '2022-12-15',
-      },
-      {
-        title: 'Medical support', snippet: 'Kennedy 1963', url: 'https://www.esd.whs.mil/c.pdf', mime_type: 'application/pdf',
-      },
-    ],
-  },
-  text_best_bets: [{
-    id: 1, title: 'JFK collection', url: 'https://www.archives.gov/jfk', description: '',
-  }],
-};
 
 describe('search filters', () => {
   describe('filtersFromParams and pageParamsFor', () => {
@@ -55,15 +31,6 @@ describe('search filters', () => {
 
     it('ignores a date range it does not know', () => {
       expect(filtersFromParams(new URLSearchParams('query=jfk&date=2023')).date).to.equal('');
-    });
-  });
-
-  describe('hasFilters', () => {
-    it('is false with nothing picked and true with anything picked', () => {
-      expect(hasFilters(NO_FILTERS)).to.equal(false);
-      expect(hasFilters({ ...NO_FILTERS, date: 'week' })).to.equal(true);
-      expect(hasFilters({ ...NO_FILTERS, mime_type: 'application/pdf' })).to.equal(true);
-      expect(hasFilters({ ...NO_FILTERS, agency: ['federal-bureau-of-investigation'] })).to.equal(true);
     });
   });
 
@@ -102,62 +69,5 @@ describe('search filters', () => {
       expect(dateRangeStart('month', NOW)).to.equal('2022-12-20');
       expect(dateRangeStart('year', NOW)).to.equal('2022-01-20');
     });
-  });
-});
-
-describe('sample search', () => {
-  const urls = (response) => response.web.results.map((result) => result.url);
-
-  it('returns everything, with the original total, when every result matches', () => {
-    const response = sampleSearch('jfk kennedy', NO_FILTERS, RESPONSE);
-    expect(response.web.results).to.have.length(4);
-    expect(response.web.total).to.equal(248);
-    expect(response.query).to.equal('jfk kennedy');
-  });
-
-  it('only returns results that mention a search word', () => {
-    const response = sampleSearch('Kennedy', NO_FILTERS, RESPONSE);
-    expect(urls(response)).to.deep.equal(['https://www.esd.whs.mil/c.pdf']);
-    expect(response.web.total).to.equal(1);
-  });
-
-  it('returns nothing, including best bets, for a term that matches nothing', () => {
-    const response = sampleSearch('foo', NO_FILTERS, RESPONSE);
-    expect(response.web.results).to.have.length(0);
-    expect(response.web.total).to.equal(0);
-    expect(response.text_best_bets).to.have.length(0);
-  });
-
-  it('filters by agency, including subdomains', () => {
-    const response = sampleSearch('jfk', { ...NO_FILTERS, agency: ['federal-bureau-of-investigation'] }, RESPONSE);
-    expect(urls(response)).to.deep.equal(['https://vault.fbi.gov/jfk']);
-    expect(response.web.total).to.equal(1);
-  });
-
-  it('matches any website an agency owns', () => {
-    const response = sampleSearch('jfk kennedy', { ...NO_FILTERS, agency: ['department-of-defense'] }, RESPONSE);
-    expect(urls(response)).to.deep.equal(['https://www.esd.whs.mil/c.pdf']);
-  });
-
-  it('filters by file type', () => {
-    const response = sampleSearch('jfk kennedy', { ...NO_FILTERS, mime_type: 'application/pdf' }, RESPONSE);
-    expect(urls(response)).to.deep.equal([
-      'https://www.archives.gov/b.pdf',
-      'https://www.esd.whs.mil/c.pdf',
-    ]);
-  });
-
-  it('filters by date range, falling back to the publication date', () => {
-    expect(urls(sampleSearch('jfk', { ...NO_FILTERS, date: 'month' }, RESPONSE, NOW)))
-      .to.deep.equal(['https://www.archives.gov/a']);
-    expect(urls(sampleSearch('jfk', { ...NO_FILTERS, date: 'year' }, RESPONSE, NOW)))
-      .to.deep.equal(['https://www.archives.gov/a', 'https://vault.fbi.gov/jfk']);
-  });
-
-  it('combines filters', () => {
-    const response = sampleSearch('jfk', {
-      agency: ['national-archives-and-records-administration'], mime_type: 'text/html', date: 'year',
-    }, RESPONSE, NOW);
-    expect(urls(response)).to.deep.equal(['https://www.archives.gov/a']);
   });
 });

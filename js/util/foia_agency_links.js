@@ -1,7 +1,7 @@
 import jsonapi from './json_api';
 
 // Agency names spelled differently on FOIA.gov.
-export const FOIA_NAMES = {
+const FOIA_NAMES = {
   'Access Board': 'U.S. Access Board',
   'Bureau of Alcohol, Tobacco, Firearms and Explosives': 'Bureau of Alcohol, Tobacco, Firearms, and Explosives',
   'Election Assistance Commission': 'U.S. Election Assistance Commission',

@@ -32,6 +32,9 @@ module.exports = {
     new webpack.ProvidePlugin({
       process: 'process/browser',
     }),
+    new webpack.DefinePlugin({
+      'process.env.SEARCHGOV_ACCESS_KEY': JSON.stringify(process.env.SEARCHGOV_ACCESS_KEY || ''),
+    }),
     {
       // Webpack Watch triggers when change is made, and rebuilds the site using Jekyll
       apply: (compiler) => {

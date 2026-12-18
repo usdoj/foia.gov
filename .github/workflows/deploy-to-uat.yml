@@ -9,6 +9,7 @@ jobs:
     env:
       GIT_REPO: ${{ secrets.GIT_REPO }}
       APP_ENV: uat
+      SEARCHGOV_ACCESS_KEY: ${{ secrets.SEARCHGOV_ACCESS_KEY }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v3

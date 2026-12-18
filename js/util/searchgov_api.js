@@ -1,7 +1,6 @@
 // @ts-ignore
 import settings from 'settings';
 import { apiParamsFor } from './search_filters';
-import sampleSearch from './searchgov_sample';
 
 const RESULTS_URL = 'https://api.gsa.gov/technology/searchgov/v2/results/i14y';
 const AFFILIATE = 'foia.gov';
@@ -15,7 +14,8 @@ export const TOO_LONG = 'too-long';
 /**
  * Fetch results from the SearchGov Results API.
  *
- * Returns sample data when settings.api.searchgovAccessKey is not set.
+ * The key comes from SEARCHGOV_ACCESS_KEY at build time, or
+ * settings.api.searchgovAccessKey for local builds. It is never committed.
  *
  * @param {object} options
  * @param {string} options.query
@@ -27,10 +27,10 @@ export const TOO_LONG = 'too-long';
 export function fetchSearchResults({
   query, filters, offset = 0, limit = 10,
 }) {
-  const accessKey = settings.api.searchgovAccessKey;
+  const accessKey = process.env.SEARCHGOV_ACCESS_KEY || settings.api.searchgovAccessKey;
 
   if (!accessKey) {
-    return Promise.resolve(sampleSearch(query, filters));
+    return Promise.reject(new Error('SearchGov access key is not set'));
   }
 
   const params = new URLSearchParams({

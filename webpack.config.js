@@ -21,6 +21,9 @@ module.exports = {
     new webpack.ProvidePlugin({
       Buffer: ['buffer', 'Buffer'],
     }),
+    new webpack.DefinePlugin({
+      'process.env.SEARCHGOV_ACCESS_KEY': JSON.stringify(process.env.SEARCHGOV_ACCESS_KEY || ''),
+    }),
   ],
   entry: {
     landing: './js/landing.jsx',

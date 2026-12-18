@@ -26,10 +26,6 @@ export function filtersFromParams(params) {
   };
 }
 
-export function hasFilters(filters) {
-  return filters.agency.length > 0 || Boolean(filters.mime_type) || Boolean(filters.date);
-}
-
 /**
  * URL params for the results page.
  *
