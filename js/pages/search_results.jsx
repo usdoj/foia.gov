@@ -32,8 +32,6 @@ const FILE_TYPES = [
   { value: 'application/pdf', label: 'PDFs' },
 ];
 
-const INITIAL_RESULT_COUNT = 4;
-
 const FILTER_GROUPS = [
   { name: 'agency', label: 'Agency', options: AGENCY_OPTIONS },
   {
@@ -69,7 +67,7 @@ function SearchResultsPage() {
   const [status, setStatus] = useState('idle');
   const [response, setResponse] = useState(null);
   const [showAll, setShowAll] = useState(false);
-  const firstHiddenRef = useRef(null);
+  const pagerRef = useRef(null);
   const headingRef = useRef(null);
   const focusResultsRef = useRef(false);
 
@@ -125,11 +123,10 @@ function SearchResultsPage() {
     };
   }, [searchKey]);
 
-  // "See all" disappears on click, so move focus to the first result it revealed.
+  // "See all" disappears on click, so move focus to the page links that replace it.
   useEffect(() => {
-    if (showAll && firstHiddenRef.current) {
-      firstHiddenRef.current.querySelector('a').focus();
-    }
+    const link = showAll && pagerRef.current && pagerRef.current.querySelector('a[rel=next], a');
+    if (link) link.focus();
   }, [showAll]);
 
   // After a page link, move focus to the top of the new results.
@@ -160,7 +157,6 @@ function SearchResultsPage() {
     .filter((result) => !bestBetUrls.includes(result.url));
   const total = (response && response.web && response.web.total) || 0;
   const expanded = showAll || page > 1;
-  const visibleResults = expanded ? results : results.slice(0, INITIAL_RESULT_COUNT);
 
   return (
     <div className="foia-component-search-results">
@@ -237,12 +233,8 @@ function SearchResultsPage() {
                     result={{ title: bet.title, url: bet.url, snippet: bet.description }}
                   />
                 ))}
-                {visibleResults.map((result, index) => (
-                  <SearchResult
-                    key={result.url}
-                    result={result}
-                    ref={index === INITIAL_RESULT_COUNT ? firstHiddenRef : null}
-                  />
+                {results.map((result) => (
+                  <SearchResult key={result.url} result={result} />
                 ))}
               </ul>
             ) : (
@@ -251,7 +243,7 @@ function SearchResultsPage() {
               </p>
             )}
 
-            {!expanded && results.length > INITIAL_RESULT_COUNT && (
+            {!expanded && lastPage(total) > 1 && (
               <button
                 type="button"
                 className="usa-button foia-component-search-results__see-all"
@@ -263,12 +255,14 @@ function SearchResultsPage() {
             )}
 
             {expanded && (
-              <SearchResultsPager
-                current={page}
-                last={lastPage(total)}
-                hrefFor={pageHref}
-                onNavigate={goToPage}
-              />
+              <div ref={pagerRef}>
+                <SearchResultsPager
+                  current={page}
+                  last={lastPage(total)}
+                  hrefFor={pageHref}
+                  onNavigate={goToPage}
+                />
+              </div>
             )}
 
             <SearchResultsAgencies agencies={LIKELY_AGENCIES} />
