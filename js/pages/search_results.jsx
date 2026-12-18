@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import { useUrlParams } from '../util/use_url';
-import { fetchSearchResults } from '../util/searchgov_api';
+import { TOO_LONG, fetchSearchResults } from '../util/searchgov_api';
 import { DATE_RANGES, filtersFromParams, pageParamsFor } from '../util/search_filters';
 import SearchResult from '../components/search_result';
 import SearchResultsFilters from '../components/search_results_filters';
@@ -143,8 +143,15 @@ function SearchResultsPage() {
         setResponse(data);
         setStatus('done');
       })
-      .catch(() => {
-        if (current) setStatus('error');
+      .catch((error) => {
+        if (!current) return;
+        // Keep the filters on screen so agencies can be unpicked.
+        if (error.code === TOO_LONG) {
+          setResponse({ web: { results: [], total: 0 } });
+          setStatus('too-long');
+          return;
+        }
+        setStatus('error');
       });
 
     return () => {
@@ -253,15 +260,21 @@ function SearchResultsPage() {
               Most helpful publicly available options for this topic
             </h2>
 
-            <p className="usa-sr-only" role="status">
-              {total.toLocaleString()}
-              {' '}
-              {total === 1 ? 'result' : 'results'}
-              {' for '}
-              {query}
-            </p>
+            {status !== 'too-long' && (
+              <p className="usa-sr-only" role="status">
+                {total.toLocaleString()}
+                {' '}
+                {total === 1 ? 'result' : 'results'}
+                {' for '}
+                {query}
+              </p>
+            )}
 
-            {bestBets.length > 0 || results.length > 0 ? (
+            {status === 'too-long' && (
+              <p role="alert">Too many agencies are selected. Pick fewer agencies to see results.</p>
+            )}
+
+            {status !== 'too-long' && (bestBets.length > 0 || results.length > 0 ? (
               <ul className="foia-component-search-results__list">
                 {bestBets.map((bet) => (
                   <SearchResult
@@ -277,7 +290,7 @@ function SearchResultsPage() {
               <p>
                 No results found. Try fewer or broader search terms.
               </p>
-            )}
+            ))}
 
             {!expanded && lastPage(total) > 1 && (
               <button

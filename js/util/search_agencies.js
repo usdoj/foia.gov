@@ -1,4 +1,5 @@
 import federalAgencyDomains from '../data/federal_agency_domains.json';
+import searchgovCrawledDomains from '../data/searchgov_crawled_domains.json';
 import { AGENCY_OVERRIDES, agencyForUrl } from './search_result_details';
 
 /**
@@ -6,6 +7,10 @@ import { AGENCY_OVERRIDES, agencyForUrl } from './search_result_details';
  *
  * Names match the agency tags on results (see agencyForUrl), so a component
  * with its own tag, like the FBI, is its own agency here too.
+ *
+ * Only websites Search.gov crawls are kept, and agencies with none are left
+ * out: they'd never have results, and every website makes the request
+ * longer (see sitelimitFor).
  */
 
 /**
@@ -19,11 +24,18 @@ export function agencyId(name) {
 /**
  * @param {Object<string, string>} [agencies] Domain to agency name
  * @param {Object<string, string>} [overrides] Checked before agencies
+ * @param {string[]} [crawled] Domains Search.gov crawls
  * @returns {Array<{id: string, name: string, domains: string[]}>} Sorted by name
  */
-export function buildAgencyList(agencies = federalAgencyDomains, overrides = AGENCY_OVERRIDES) {
+export function buildAgencyList(
+  agencies = federalAgencyDomains,
+  overrides = AGENCY_OVERRIDES,
+  crawled = searchgovCrawledDomains,
+) {
+  const crawledSet = new Set(crawled);
   const byName = {};
-  const domains = Object.keys({ ...agencies, ...overrides });
+  const domains = Object.keys({ ...agencies, ...overrides })
+    .filter((domain) => crawledSet.has(domain));
   domains.forEach((domain) => {
     const name = overrides[domain] || agencies[domain];
     byName[name] = byName[name] || [];

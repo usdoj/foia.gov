@@ -6,6 +6,12 @@ import sampleSearch from './searchgov_sample';
 const RESULTS_URL = 'https://api.gsa.gov/technology/searchgov/v2/results/i14y';
 const AFFILIATE = 'foia.gov';
 
+// api.gsa.gov refuses longer request URLs (about 2,100 characters).
+const MAX_URL_LENGTH = 2048;
+
+/** Error code when the request would be too long, e.g. too many agencies picked. */
+export const TOO_LONG = 'too-long';
+
 /**
  * Fetch results from the SearchGov Results API.
  *
@@ -36,7 +42,14 @@ export function fetchSearchResults({
     ...apiParamsFor(filters),
   });
 
-  return fetch(`${RESULTS_URL}?${params}`).then((response) => {
+  const url = `${RESULTS_URL}?${params}`;
+  if (url.length > MAX_URL_LENGTH) {
+    const error = new Error('SearchGov request is too long');
+    error.code = TOO_LONG;
+    return Promise.reject(error);
+  }
+
+  return fetch(url).then((response) => {
     if (!response.ok) {
       throw new Error(`SearchGov request failed: ${response.status}`);
     }

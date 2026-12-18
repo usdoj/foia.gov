@@ -23,13 +23,21 @@ describe('search agencies', () => {
   });
 
   describe('buildAgencyList', () => {
-    const list = buildAgencyList(agencies, overrides);
+    const crawled = ['justice.gov', 'usdoj.gov', 'fbi.gov', 'va.gov', 'army.mil'];
+    const list = buildAgencyList(agencies, overrides, crawled);
 
     it('groups websites by agency, sorted by name', () => {
       expect(list).to.deep.equal([
         { id: 'department-of-justice', name: 'Department of Justice', domains: ['justice.gov', 'usdoj.gov'] },
         { id: 'department-of-the-army', name: 'Department of the Army', domains: ['army.mil'] },
         { id: 'department-of-veterans-affairs', name: 'Department of Veterans Affairs', domains: ['va.gov'] },
+        { id: 'federal-bureau-of-investigation', name: 'Federal Bureau of Investigation', domains: ['fbi.gov'] },
+      ]);
+    });
+
+    it('keeps only crawled websites, and drops agencies with none', () => {
+      expect(buildAgencyList(agencies, overrides, ['justice.gov', 'fbi.gov'])).to.deep.equal([
+        { id: 'department-of-justice', name: 'Department of Justice', domains: ['justice.gov'] },
         { id: 'federal-bureau-of-investigation', name: 'Federal Bureau of Investigation', domains: ['fbi.gov'] },
       ]);
     });
