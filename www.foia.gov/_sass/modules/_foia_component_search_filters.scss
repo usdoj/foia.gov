@@ -1,0 +1,225 @@
+$search-filters-checkbox-size: 2.4rem;
+$search-filters-icon-search: '/img/icon-search.svg';
+
+.foia-component-search-filters__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: $space-3-5x;
+}
+
+.foia-component-search-filters__title {
+  margin: 0;
+  font-family: $font-serif;
+  font-size: $h3-font-size;
+  font-weight: $font-bold;
+  line-height: 1.45;
+  color: $color-primary-darkest;
+}
+
+.foia-component-search-filters__clear {
+  margin: -$space-1x 0;
+  font-size: $base-font-size;
+  font-weight: $font-normal;
+  line-height: 1.5;
+  color: $color-blue-light;
+
+  &:hover,
+  &:active {
+    color: $color-primary-darkest;
+  }
+}
+
+.foia-component-search-filters__group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  + .foia-component-search-filters__group {
+    margin-top: $space-3-5x;
+  }
+}
+
+.foia-component-search-filters__legend {
+  margin: 0 0 $space-1-5x;
+  padding: 0;
+  font-family: $font-sans;
+  font-size: $h3-font-size-sans;
+  font-weight: $font-bold;
+  line-height: 1.5;
+  color: $color-primary-darkest;
+}
+
+.foia-component-search-filters__options {
+  margin: 0;
+}
+
+.foia-component-search-filters__search {
+  margin-bottom: $space-2x;
+}
+
+.foia-component-search-filters__search-input {
+  box-sizing: border-box;
+  float: none;
+  width: 100%;
+  max-width: none;
+  height: 4rem;
+  margin: 0;
+  padding: 0.8rem $space-1-5x 0.8rem 4rem;
+  border: 1px solid $color-gray-cool-dark;
+  font-size: $base-font-size;
+  background-image: url($search-filters-icon-search);
+  background-position: 1rem center;
+  background-repeat: no-repeat;
+  background-size: 2.2rem;
+}
+
+.foia-component-search-filters__empty {
+  margin: 0;
+  font-size: $base-font-size;
+  color: $color-gray-cool-dark;
+}
+
+.foia-component-search-filters__more {
+  display: inline-flex;
+  gap: $space-1x;
+  margin-top: $space-2x;
+  font-size: $base-font-size;
+  font-weight: $font-bold;
+  color: $color-blue-light;
+
+  &:hover,
+  &:active {
+    color: $color-primary-darkest;
+  }
+}
+
+.foia-component-search-filters__option {
+  margin: 0;
+
+  + .foia-component-search-filters__option {
+    margin-top: $space-2x;
+  }
+
+  [type=checkbox] + label,
+  [type=radio] + label {
+    display: flex;
+    align-items: flex-start;
+    margin: 0;
+    max-width: none;
+    font-size: $base-font-size;
+    font-weight: $font-normal;
+    line-height: 1.5;
+    color: $color-ink;
+  }
+
+  [type=checkbox] + label::before,
+  [type=radio] + label::before {
+    flex: none;
+    box-sizing: border-box;
+    width: $search-filters-checkbox-size;
+    height: $search-filters-checkbox-size;
+    margin: 0 $space-1x 0 0;
+    border: 2px solid $color-ink;
+    border-radius: 4px;
+    box-shadow: none;
+  }
+
+  [type=checkbox]:checked + label::before {
+    border-color: $color-blue-light;
+    background-color: $color-blue-light;
+    box-shadow: none;
+  }
+
+  [type=radio] + label::before {
+    border-radius: 50%;
+  }
+
+  [type=radio]:checked + label::before {
+    border-color: $color-blue-light;
+    background-color: $color-blue-light;
+    box-shadow: inset 0 0 0 2px $color-white;
+  }
+}
+
+.foia-component-search-filters__title:focus {
+  outline: 0;
+}
+
+.foia-component-search-filters--collapsible {
+  .foia-component-search-filters__header {
+    position: relative;
+    box-sizing: border-box;
+    align-items: center;
+    height: 5.4rem;
+    margin-bottom: 0;
+    padding: 1.4rem $space-2x;
+    background-color: $color-gray-5;
+  }
+
+  .foia-component-search-filters__title {
+    margin-right: auto;
+    font-family: $font-sans;
+    font-size: $base-font-size;
+    line-height: 1.45;
+  }
+
+  .foia-component-search-filters__clear {
+    position: relative;
+    z-index: 1;
+    text-decoration: underline;
+  }
+
+  .foia-component-search-filters__legend {
+    font-size: 2rem;
+  }
+
+  .foia-component-search-filters__panel {
+    padding: $space-3x $space-2x;
+    border: 1px solid $color-gray-cool-lighter;
+    border-top: 0;
+  }
+}
+
+.foia-component-search-filters__toggle {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+
+  &:hover,
+  &:active,
+  &:focus {
+    color: inherit;
+    background: none;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+}
+
+.foia-component-search-filters__toggle-icon {
+  margin-left: $space-2-5x;
+  font-family: $font-sans;
+  font-size: $base-font-size;
+  font-weight: $font-bold;
+  line-height: 1.45;
+  color: $color-primary-darkest;
+  pointer-events: none;
+}
+
+#content .foia-component-search-filters__toggle span {
+  display: inline;
+}

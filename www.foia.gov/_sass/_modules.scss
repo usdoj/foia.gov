@@ -8,9 +8,15 @@
 @import 'modules/disabled';
 @import 'modules/feedback_bar';
 @import 'modules/foia_component_agency_search';
+@import 'modules/foia_component_breadcrumb';
 @import 'modules/foia_component_card';
 @import 'modules/foia_component_card_group';
 @import 'modules/foia_component_pager';
+@import 'modules/foia_component_search_result';
+@import 'modules/foia_component_search_filters';
+@import 'modules/foia_component_search_results';
+@import 'modules/foia_component_search_agencies';
+@import 'modules/foia_component_search_help';
 @import 'modules/foia_report_field_actions';
 @import 'modules/foia_report_results_table';
 @import 'modules/foia_request_form';
