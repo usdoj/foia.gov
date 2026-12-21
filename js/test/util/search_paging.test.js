@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 
 import {
-  MAX_PAGE, lastPage, offsetFor, pageFromParams, pageWindow,
+  MAX_PAGE, batchOffset, lastPage, offsetFor, pageFromParams, pageWindow,
 } from '../../util/search_paging';
 import { pageParamsFor } from '../../util/search_filters';
 
@@ -35,6 +35,18 @@ describe('search paging', () => {
   it('turns pages into API offsets', () => {
     expect(offsetFor(1)).to.equal(0);
     expect(offsetFor(2)).to.equal(10);
+  });
+
+  describe('batchOffset', () => {
+    it('puts pages 1 to 5 in the first batch of 50, 6 to 10 in the next', () => {
+      expect([1, 2, 5].map(batchOffset)).to.deep.equal([0, 0, 0]);
+      expect([6, 10].map(batchOffset)).to.deep.equal([50, 50]);
+      expect(batchOffset(11)).to.equal(100);
+    });
+
+    it('keeps the last page within the API offset limit', () => {
+      expect(batchOffset(MAX_PAGE)).to.equal(950);
+    });
   });
 
   describe('lastPage', () => {

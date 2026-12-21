@@ -12,6 +12,10 @@ const MAX_OFFSET = 999;
 
 export const MAX_PAGE = Math.floor(MAX_OFFSET / RESULTS_PER_PAGE) + 1;
 
+// Results are fetched 50 at a time and cut into pages. SearchGov orders results
+// differently for different limits, so mixing limits repeats or skips results.
+export const BATCH_SIZE = 50;
+
 /**
  * Page number from the URL; 1 when missing or invalid, at most MAX_PAGE.
  *
@@ -30,6 +34,14 @@ export function pageFromParams(params) {
  */
 export function offsetFor(page) {
   return (page - 1) * RESULTS_PER_PAGE;
+}
+
+/**
+ * @param {number} page
+ * @returns {number} API offset of the batch that holds the page
+ */
+export function batchOffset(page) {
+  return Math.floor(offsetFor(page) / BATCH_SIZE) * BATCH_SIZE;
 }
 
 /**

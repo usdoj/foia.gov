@@ -10,14 +10,12 @@ import SearchResultsFilters from '../components/search_results_filters';
 import SearchResultsAgencies from '../components/search_results_agencies';
 import SearchResultsHelp from '../components/search_results_help';
 import SearchResultsPager from '../components/search_results_pager';
+import SearchResultsSkeleton from '../components/search_results_skeleton';
 import { agenciesInResults, agencyById, searchAgencies } from '../util/search_agencies';
 import { fetchAgencyLinks } from '../util/foia_agency_links';
 import {
-  RESULTS_PER_PAGE, lastPage, offsetFor, pageFromParams,
+  BATCH_SIZE, RESULTS_PER_PAGE, batchOffset, lastPage, offsetFor, pageFromParams,
 } from '../util/search_paging';
-
-// Page 1 asks for this many results to find the agencies behind a search.
-const AGENCY_SAMPLE_SIZE = 50;
 
 const AGENCY_VISIBLE_COUNT = 5;
 
@@ -89,9 +87,13 @@ function SearchResultsPage() {
   const page = pageFromParams(params);
   const filterKey = pageParamsFor(query, filters).toString();
   const searchKey = pageParamsFor(query, filters, page).toString();
+  // Pages in the same batch share one request, so paging within it doesn't refetch.
+  const batch = batchOffset(page);
+  const fetchKey = `${filterKey}&batch=${batch}`;
 
   const [status, setStatus] = useState('idle');
   const [response, setResponse] = useState(null);
+  const [responseOffset, setResponseOffset] = useState(0);
   // Agencies in the results, kept while agencies are picked so the list doesn't shrink.
   const [foundAgencies, setFoundAgencies] = useState({ key: null, agencies: [] });
   const [agencyLinks, setAgencyLinks] = useState({ key: null, links: [] });
@@ -106,7 +108,9 @@ function SearchResultsPage() {
   }, [filterKey]);
 
   useEffect(() => {
-    const searchParams = new URLSearchParams(searchKey);
+    const searchParams = new URLSearchParams(fetchKey);
+    const currentOffset = Number(searchParams.get('batch'));
+    searchParams.delete('batch');
     const currentQuery = searchParams.get('query');
     if (!currentQuery) {
       setStatus('idle');
@@ -117,13 +121,12 @@ function SearchResultsPage() {
     let current = true;
     setStatus('loading');
 
-    const currentPage = pageFromParams(searchParams);
     const currentFilters = filtersFromParams(searchParams);
     fetchSearchResults({
       query: currentQuery,
       filters: currentFilters,
-      offset: offsetFor(currentPage),
-      limit: currentPage === 1 ? AGENCY_SAMPLE_SIZE : RESULTS_PER_PAGE,
+      offset: currentOffset,
+      limit: BATCH_SIZE,
     })
       .then((data) => {
         if (!current) return;
@@ -135,22 +138,14 @@ function SearchResultsPage() {
           window.location.assign(data.route_to);
           return;
         }
-        // Past the last page, e.g. an old link: go to the last page instead.
-        const last = lastPage((data.web && data.web.total) || 0);
-        if (currentPage > last) {
-          searchParams.set('page', String(last));
-          if (last === 1) searchParams.delete('page');
-          window.history.replaceState(null, '', `/search-results.html?${searchParams}`);
-          window.dispatchEvent(new Event('useUrl'));
-          return;
-        }
         if (currentFilters.agency.length === 0) {
           const key = pageParamsFor(currentQuery, currentFilters).toString();
-          setFoundAgencies((found) => (currentPage === 1 || found.key !== key
+          setFoundAgencies((found) => (currentOffset === 0 || found.key !== key
             ? { key, agencies: agenciesInResults((data.web && data.web.results) || []) }
             : found));
         }
         setResponse(data);
+        setResponseOffset(currentOffset);
         setStatus('done');
       })
       .catch((error) => {
@@ -158,6 +153,7 @@ function SearchResultsPage() {
         // Keep the filters on screen so agencies can be unpicked.
         if (error.code === TOO_LONG) {
           setResponse({ web: { results: [], total: 0 } });
+          setResponseOffset(currentOffset);
           setStatus('too-long');
           return;
         }
@@ -167,7 +163,16 @@ function SearchResultsPage() {
     return () => {
       current = false;
     };
-  }, [searchKey]);
+  }, [fetchKey]);
+
+  // Past the last page, e.g. an old link: go to the last page instead.
+  useEffect(() => {
+    if (status !== 'done' || !response) return;
+    const last = lastPage((response.web && response.web.total) || 0);
+    if (page <= last) return;
+    window.history.replaceState(null, '', `/search-results.html?${pageParamsFor(query, filters, last)}`);
+    window.dispatchEvent(new Event('useUrl'));
+  }, [status, response, page]);
 
   useEffect(() => {
     const { key, agencies: found } = foundAgencies;
@@ -217,8 +222,9 @@ function SearchResultsPage() {
 
   const bestBets = (page === 1 && response && response.text_best_bets) || [];
   const bestBetUrls = bestBets.map((bet) => bet.url);
+  const pageStart = offsetFor(page) - responseOffset;
   const results = ((response && response.web && response.web.results) || [])
-    .slice(0, RESULTS_PER_PAGE)
+    .slice(pageStart, pageStart + RESULTS_PER_PAGE)
     // Position is the result's rank in SearchGov's results, for the Clicks API.
     .map((result, index) => ({ result, position: offsetFor(page) + index + 1 }))
     .filter(({ result }) => !bestBetUrls.includes(result.url));
@@ -227,6 +233,7 @@ function SearchResultsPage() {
   const likelyAgencies = agencyLinks.key === agencyKey ? agencyLinks.links : [];
   const total = (response && response.web && response.web.total) || 0;
   const expanded = showAll || page > 1;
+  const loading = status === 'loading';
 
   return (
     <div className="foia-component-search-results">
@@ -256,7 +263,12 @@ function SearchResultsPage() {
 
       {status === 'idle' && <p>Enter a search term to find public records.</p>}
 
-      {status === 'loading' && !response && <p>Loading results…</p>}
+      {loading && !response && (
+        <>
+          <p className="usa-sr-only" role="status">Loading results</p>
+          <SearchResultsSkeleton count={RESULTS_PER_PAGE} />
+        </>
+      )}
 
       {status === 'error' && (
         <p role="alert">Search is not available right now. Please try again later.</p>
@@ -289,11 +301,7 @@ function SearchResultsPage() {
 
             {status !== 'too-long' && (
               <p className="usa-sr-only" role="status">
-                {total.toLocaleString()}
-                {' '}
-                {total === 1 ? 'result' : 'results'}
-                {' for '}
-                {query}
+                {loading ? 'Loading results' : `${total.toLocaleString()} ${total === 1 ? 'result' : 'results'} for ${query}`}
               </p>
             )}
 
@@ -301,7 +309,9 @@ function SearchResultsPage() {
               <p role="alert">Too many agencies are selected. Pick fewer agencies to see results.</p>
             )}
 
-            {status !== 'too-long' && (bestBets.length > 0 || results.length > 0 ? (
+            {loading && <SearchResultsSkeleton count={RESULTS_PER_PAGE} />}
+
+            {!loading && status !== 'too-long' && (bestBets.length > 0 || results.length > 0 ? (
               <ul className="foia-component-search-results__list">
                 {bestBets.map((bet, index) => (
                   <SearchResult
