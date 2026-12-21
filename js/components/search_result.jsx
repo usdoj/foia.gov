@@ -35,6 +35,7 @@ function SearchResult({ result, onClick }) {
             onAuxClick={(event) => event.button === 1 && onClick && onClick()}
           >
             <HighlightedText text={title} />
+            {fileType === 'PDF' && <span className="usa-sr-only"> (PDF)</span>}
           </a>
         </h3>
 
