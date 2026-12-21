@@ -324,7 +324,9 @@ function SearchResultsPage() {
               </ul>
             ) : (
               <p>
-                No results found. Try fewer or broader search terms.
+                {filters.agency.length > 0
+                  ? 'No results from the selected agencies. Try removing an agency filter.'
+                  : 'No results found. Try fewer or broader search terms.'}
               </p>
             ))}
 
