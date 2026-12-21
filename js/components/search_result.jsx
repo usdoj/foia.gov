@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import HighlightedText from './highlighted_text';
 import { agencyForUrl, fileTypeLabel } from '../util/search_result_details';
 
-const SearchResult = React.forwardRef(({ result }, ref) => {
+function SearchResult({ result, onClick }) {
   const {
     title, url, snippet, thumbnail_url: thumbnailUrl,
   } = result;
@@ -14,7 +14,7 @@ const SearchResult = React.forwardRef(({ result }, ref) => {
   const tags = [agencyForUrl(url)].filter(Boolean);
 
   return (
-    <li className="foia-component-search-result" ref={ref}>
+    <li className="foia-component-search-result">
       <div className="foia-component-search-result__image">
         {thumbnailUrl && !imageFailed ? (
           <img src={thumbnailUrl} alt="" onError={() => setImageFailed(true)} />
@@ -29,7 +29,13 @@ const SearchResult = React.forwardRef(({ result }, ref) => {
         <h3 className="foia-component-search-result__title">
           {/* Link text comes from HighlightedText. */}
           {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
-          <a href={url}><HighlightedText text={title} /></a>
+          <a
+            href={url}
+            onClick={onClick}
+            onAuxClick={(event) => event.button === 1 && onClick && onClick()}
+          >
+            <HighlightedText text={title} />
+          </a>
         </h3>
 
         {snippet && (
@@ -48,9 +54,7 @@ const SearchResult = React.forwardRef(({ result }, ref) => {
       </div>
     </li>
   );
-});
-
-SearchResult.displayName = 'SearchResult';
+}
 
 SearchResult.propTypes = {
   result: PropTypes.shape({
@@ -60,6 +64,11 @@ SearchResult.propTypes = {
     thumbnail_url: PropTypes.string,
     mime_type: PropTypes.string,
   }).isRequired,
+  onClick: PropTypes.func,
+};
+
+SearchResult.defaultProps = {
+  onClick: undefined,
 };
 
 export default SearchResult;

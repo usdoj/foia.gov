@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import { useUrlParams } from '../util/use_url';
-import { TOO_LONG, fetchSearchResults } from '../util/searchgov_api';
+import {
+  CLICK_MODULES, TOO_LONG, fetchSearchResults, sendClick,
+} from '../util/searchgov_api';
 import { DATE_RANGES, filtersFromParams, pageParamsFor } from '../util/search_filters';
 import SearchResult from '../components/search_result';
 import SearchResultsFilters from '../components/search_results_filters';
@@ -127,6 +129,9 @@ function SearchResultsPage() {
         if (!current) return;
         // Routed queries send the user straight to a page.
         if (data.route_to) {
+          sendClick({
+            query: currentQuery, url: data.route_to, position: 1, module: CLICK_MODULES.routed,
+          });
           window.location.assign(data.route_to);
           return;
         }
@@ -214,7 +219,9 @@ function SearchResultsPage() {
   const bestBetUrls = bestBets.map((bet) => bet.url);
   const results = ((response && response.web && response.web.results) || [])
     .slice(0, RESULTS_PER_PAGE)
-    .filter((result) => !bestBetUrls.includes(result.url));
+    // Position is the result's rank in SearchGov's results, for the Clicks API.
+    .map((result, index) => ({ result, position: offsetFor(page) + index + 1 }))
+    .filter(({ result }) => !bestBetUrls.includes(result.url));
   const agencyKey = pageParamsFor(query, { ...filters, agency: [] }).toString();
   const agencies = foundAgencies.key === agencyKey ? foundAgencies.agencies : [];
   const likelyAgencies = agencyLinks.key === agencyKey ? agencyLinks.links : [];
@@ -296,14 +303,23 @@ function SearchResultsPage() {
 
             {status !== 'too-long' && (bestBets.length > 0 || results.length > 0 ? (
               <ul className="foia-component-search-results__list">
-                {bestBets.map((bet) => (
+                {bestBets.map((bet, index) => (
                   <SearchResult
                     key={`best-bet-${bet.id}`}
                     result={{ title: bet.title, url: bet.url, snippet: bet.description }}
+                    onClick={() => sendClick({
+                      query, url: bet.url, position: index + 1, module: CLICK_MODULES.bestBet,
+                    })}
                   />
                 ))}
-                {results.map((result) => (
-                  <SearchResult key={result.url} result={result} />
+                {results.map(({ result, position }) => (
+                  <SearchResult
+                    key={result.url}
+                    result={result}
+                    onClick={() => sendClick({
+                      query, url: result.url, position, module: CLICK_MODULES.web,
+                    })}
+                  />
                 ))}
               </ul>
             ) : (
