@@ -21,6 +21,9 @@ module.exports = {
     new webpack.ProvidePlugin({
       Buffer: ['buffer', 'Buffer'],
     }),
+    new webpack.DefinePlugin({
+      'process.env.SEARCHGOV_ACCESS_KEY': JSON.stringify(process.env.SEARCHGOV_ACCESS_KEY || ''),
+    }),
   ],
   entry: {
     landing: './js/landing.jsx',
@@ -36,6 +39,7 @@ module.exports = {
     foia_dataset_download: './js/foia_dataset_download.jsx',
     wizard: './js/wizard.jsx',
     agency_search: './js/agency_search.jsx',
+    search_results: './js/search_results.jsx',
   },
   output: {
     path: path.resolve(__dirname, 'www.foia.gov/assets/js'),

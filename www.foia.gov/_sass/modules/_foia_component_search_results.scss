@@ -1,0 +1,136 @@
+$search-field-height: 4.8rem;
+
+.foia-component-search-results__heading {
+  margin: $space-2-5x 0 0;
+  line-height: 1.45;
+}
+
+.foia-component-search-results__form {
+  margin-top: $space-2-5x;
+  max-width: 75%;
+
+  @media all and (max-width: $medium-screen - 1) {
+    max-width: none;
+  }
+}
+
+.foia-component-search-results__label {
+  display: block;
+  max-width: none;
+  margin: 0 0 $space-1x;
+  font-size: $base-font-size;
+  font-weight: $font-bold;
+  line-height: 1.45;
+  color: $color-primary-darkest;
+}
+
+.foia-component-search-results__field {
+  display: flex;
+}
+
+.foia-component-search-results__input {
+  flex: 1;
+  min-width: 0;
+  height: $search-field-height;
+  max-width: none;
+  margin: 0;
+  padding: 1rem $space-2x;
+  border: 1px solid $color-gray-cool-dark;
+  border-right: 0;
+}
+
+.foia-component-search-results__layout {
+  margin-top: $space-4x;
+
+  @media all and (min-width: $medium-large-screen) {
+    display: grid;
+    grid-template-columns: 25rem minmax(0, 1fr);
+    column-gap: $space-4x;
+  }
+}
+
+.foia-component-search-results__sidebar {
+  margin-bottom: $space-4x;
+
+  @media all and (min-width: $medium-large-screen) {
+    margin-bottom: 0;
+  }
+}
+
+.foia-component-search-results__main-title {
+  margin: 0 0 $space-2-5x;
+  font-family: $font-serif;
+  font-size: $h3-font-size;
+  font-weight: $font-bold;
+  line-height: 1.45;
+  color: $color-primary-darkest;
+}
+
+form .foia-component-search-results__button {
+  flex: none;
+  width: auto;
+  height: $search-field-height;
+  margin: 0;
+  padding: 0 2.2rem;
+  border-radius: 0;
+  font-weight: $font-bold;
+  background-color: $color-blue-light;
+
+  &:hover {
+    background-color: $color-primary-darkest;
+  }
+}
+
+.foia-component-search-results__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.foia-component-search-results__see-all {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1x;
+  width: auto;
+  margin: $space-2-5x 0 0;
+  padding-top: 1.6rem;
+  padding-bottom: 1.6rem;
+  font-weight: $font-bold;
+  background-color: $color-blue-light;
+
+  &:hover {
+    background-color: $color-primary-darkest;
+  }
+}
+
+.foia-component-search-results__powered-by {
+  margin-top: $space-4x;
+  font-size: $small-font-size;
+  color: $color-gray-cool-dark;
+}
+
+.foia-component-search-results .foia-component-pager {
+  margin: $space-4x auto 0;
+}
+
+.foia-component-search-results .foia-component-pager__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+@media all and (max-width: $medium-screen - 1) {
+  .foia-component-search-results .foia-component-pager__page-number--previous {
+    margin-right: $space-1x;
+  }
+
+  .foia-component-search-results .foia-component-pager__page-number--next {
+    margin-left: $space-1x;
+  }
+
+  .foia-component-search-results__pager-label {
+    @include sr-only();
+  }
+}

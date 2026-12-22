@@ -1,0 +1,46 @@
+@keyframes foia-search-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.foia-component-search-skeleton__block {
+  display: block;
+  border-radius: 0.2rem;
+  background-color: $color-gray-cool-lighter;
+  animation: foia-search-skeleton-pulse 1.5s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.foia-component-search-skeleton__image {
+  aspect-ratio: 16 / 9;
+}
+
+.foia-component-search-skeleton__title {
+  width: 70%;
+  height: 2.4rem;
+  margin-bottom: $space-2x;
+}
+
+.foia-component-search-skeleton__line {
+  height: 1.6rem;
+  margin-bottom: $space-1x;
+}
+
+.foia-component-search-skeleton__line--short {
+  width: 55%;
+}
+
+.foia-component-search-skeleton__tag {
+  width: 12rem;
+  height: 2.4rem;
+  margin-top: $space-2x;
+}

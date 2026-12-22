@@ -1,0 +1,45 @@
+.foia-component-search-agencies {
+  margin-top: $space-7-5x;
+}
+
+.foia-component-search-agencies__title {
+  margin: 0;
+  font-family: $font-serif;
+  font-size: $h3-font-size;
+  font-weight: $font-bold;
+  line-height: 1.45;
+  color: $color-primary-darkest;
+}
+
+.foia-component-search-agencies__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.foia-component-search-agencies__item {
+  margin: 0;
+  padding: $space-2-5x 0;
+
+  & + & {
+    border-top: 1px solid $color-gray-cool-lighter;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.foia-component-search-agencies__link {
+  font-family: $font-sans;
+  font-size: $h3-font-size-sans;
+  font-weight: $font-bold;
+  line-height: 1.3;
+  color: $color-blue-light;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
