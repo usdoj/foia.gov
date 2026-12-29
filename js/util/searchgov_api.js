@@ -2,8 +2,6 @@
 import settings from 'settings';
 import { apiParamsFor } from './search_filters';
 
-const RESULTS_URL = 'https://api.gsa.gov/technology/searchgov/v2/results/i14y';
-const CLICKS_URL = 'https://api.gsa.gov/technology/searchgov/v2/clicks/';
 const AFFILIATE = 'foia.gov';
 
 // api.gsa.gov refuses longer request URLs (about 2,100 characters).
@@ -15,13 +13,12 @@ export const TOO_LONG = 'too-long';
 /** Clicks API module codes. */
 export const CLICK_MODULES = { web: 'I14Y', bestBet: 'BOOS', routed: 'QRTD' };
 
-const accessKeyFromSettings = () => process.env.SEARCHGOV_ACCESS_KEY || settings.api.searchgovAccessKey;
+const { searchApiBaseURL, apiProxyKey } = settings.api;
 
 /**
  * Fetch results from the SearchGov Results API.
  *
- * The key comes from SEARCHGOV_ACCESS_KEY at build time, or
- * settings.api.searchgovAccessKey for local builds. It is never committed.
+ * Requests go through api.foia.gov, which adds the SearchGov access key.
  *
  * @param {object} options
  * @param {string} options.query
@@ -33,22 +30,20 @@ const accessKeyFromSettings = () => process.env.SEARCHGOV_ACCESS_KEY || settings
 export function fetchSearchResults({
   query, filters, offset = 0, limit = 10,
 }) {
-  const accessKey = accessKeyFromSettings();
-
-  if (!accessKey) {
-    return Promise.reject(new Error('SearchGov access key is not set'));
+  if (!searchApiBaseURL) {
+    return Promise.reject(new Error('searchApiBaseURL is not set'));
   }
 
   const params = new URLSearchParams({
     affiliate: AFFILIATE,
-    access_key: accessKey,
+    api_key: apiProxyKey,
     query,
     offset: String(offset),
     limit: String(limit),
     ...apiParamsFor(filters),
   });
 
-  const url = `${RESULTS_URL}?${params}`;
+  const url = `${searchApiBaseURL}/results/?${params}`;
   if (url.length > MAX_URL_LENGTH) {
     const error = new Error('SearchGov request is too long');
     error.code = TOO_LONG;
@@ -71,20 +66,19 @@ export function fetchSearchResults({
  * @param {string} click.url Result that was clicked
  * @param {number} click.position 1-based rank
  * @param {string} click.module See CLICK_MODULES
- * @param {string} accessKey
  */
 export function clickUrl({
   query, url, position, module,
-}, accessKey) {
+}) {
   const params = new URLSearchParams({
     affiliate: AFFILIATE,
-    access_key: accessKey,
+    api_key: apiProxyKey,
     query,
     url,
     position: String(position),
     module_code: module,
   });
-  return `${CLICKS_URL}?${params}`;
+  return `${searchApiBaseURL}/clicks/?${params}`;
 }
 
 /**
@@ -95,10 +89,9 @@ export function clickUrl({
  * @returns {boolean} Whether a beacon was queued
  */
 export function sendClick(click) {
-  const accessKey = accessKeyFromSettings();
-  if (!accessKey || typeof navigator === 'undefined' || !navigator.sendBeacon) return false;
+  if (!searchApiBaseURL || typeof navigator === 'undefined' || !navigator.sendBeacon) return false;
   try {
-    return navigator.sendBeacon(clickUrl(click, accessKey), new URLSearchParams());
+    return navigator.sendBeacon(clickUrl(click), new URLSearchParams());
   } catch (error) {
     return false;
   }
